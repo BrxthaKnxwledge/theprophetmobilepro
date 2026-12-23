@@ -41,6 +41,8 @@ h1{font-size:21px;margin:2px 0;letter-spacing:.2px}h2{font-size:15px;margin:0 0 
 .engine{flex:1 0 132px;background:rgba(0,0,0,.26);border:1px solid var(--line);border-radius:16px;padding:10px}.engine .lab{font-size:10px;letter-spacing:1px;color:var(--mut);text-transform:uppercase}.engine .val{font-weight:800;margin-top:3px;font-size:14px}
 .toggle{display:flex;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:999px;padding:3px;margin:10px 0 2px}
 .toggle button{flex:1;border:0;background:transparent;color:var(--mut);padding:8px;border-radius:999px;font-size:13px;font-weight:700}
+.liveDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 10px var(--good);margin-right:5px;animation:pulse 1.6s infinite}.liveDot.stale{background:var(--warn);box-shadow:0 0 10px var(--warn)}.liveDot.wait{background:var(--mut);box-shadow:none;animation:none}@keyframes pulse{50%{opacity:.35}}
+.waitbox{background:rgba(168,85,247,.12);border:1px dashed rgba(192,132,252,.55);border-radius:14px;padding:10px;margin:10px 0}
 .toggle button.on{background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;box-shadow:0 6px 20px rgba(168,85,247,.4)}
 nav{position:fixed;left:10px;right:10px;bottom:10px;background:rgba(13,6,32,.78);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:20px;display:flex;z-index:10;box-shadow:0 18px 44px rgba(0,0,0,.5)}
 nav button{flex:1;background:none;border:0;color:var(--mut);padding:11px 2px 13px;font-size:12px}nav button.on{color:var(--acc2);font-weight:800}
@@ -67,10 +69,12 @@ body.condensed .heroCall{font-size:clamp(34px,10vw,48px)}body.condensed .card{ma
 <section id="tab-quick" class="on">
  <div class="cols"><div>
  <div class="card glass" id="quickCard">
-  <div class="sub">QUICK CALL · Prophet 1.4.1 frozen live · <span id="windowLabel">—</span> · <span id="leftLabel">—</span> left · paper only</div>
-  <div class="heroCall" id="heroCall">Waiting…</div>
+  <div class="sub">QUICK CALL · <span id="autoLive"><span class="liveDot wait"></span>auto · waiting</span> · Prophet 1.4.1 frozen live · <span id="windowLabel">window not loaded yet</span> · <span id="leftLabel">—</span> left · paper only</div>
+  <div class="sub" id="lastPrint">Last print: waiting on the next print — no feed has landed yet.</div>
+  <div class="waitbox small" id="waitingState"><b>Waiting on the next print.</b> Kalshi window + spot have not loaded yet, so there is no call to show. Dashes below mean “not in yet,” never a guess. This updates automatically when the feeds land.</div>
+  <div class="heroCall" id="heroCall">Waiting on the next print.</div>
   <div class="read" id="readSentence">Waiting for Kalshi + spot before reading this window.</div>
-  <div><span class="decision" id="decision">—</span> <span class="tag" id="edgeTag">price discipline on</span></div>
+  <div><span class="decision" id="decision">WAITING</span> <span class="tag" id="edgeTag">price discipline on</span></div>
   <div class="big" id="callLine" style="margin-top:8px">—</div>
   <div class="probbar"><i class="up" id="probUpBar" style="width:50%"></i><i class="dn" id="probDownBar" style="width:50%"></i></div>
   <div class="row small"><span class="good" id="probUpLab">UP —</span><span class="bad" id="probDownLab">DOWN —</span></div>
@@ -160,6 +164,13 @@ body.condensed .heroCall{font-size:clamp(34px,10vw,48px)}body.condensed .card{ma
   <h3>Shadow looser books <span class="tag">prospective paper research</span></h3>
   <div id="shadow" class="small">—</div>
   <div class="small mut">In-sample pre-start backtest is not evidence and is never shown as such. No gate change without separate approval.</div>
+ </div>
+ <div class="card glass"><h2>Shadow gate <span class="tag">display-only · zero model weight</span></h2>
+  <div class="row"><span>Frozen v1.4.1 Brier — the bar</span><b id="gateBrier">snapshot not loaded yet</b></div>
+  <div class="row"><span>Shadow looser · ev_positive (prospective)</span><b id="gateEv">snapshot not loaded yet</b></div>
+  <div class="row"><span>Checkpoint-calibration candidate</span><b id="gateCal">REJECTED at 150 windows · closed</b></div>
+  <div class="small" id="gateLine">A shadow has to beat the frozen Brier on identical windows before it can move the call — none has.</div>
+  <div class="small mut">Shadow books test price discipline on paper; they do not move probabilities, gates, or the call. Beating the bar would only open a discussion — promotion still needs the evidence gate and owner approval. No shadow is promoted, and the rejected calibration candidate stays closed: no rescue, modify, or promote.</div>
  </div>
  <div class="card glass"><h2>Session scoreboard <span class="tag">this device · manual grading</span></h2>
   <div id="sessionScore" class="small">No session windows yet.</div>
@@ -848,10 +859,27 @@ function render(){
  $('freshness').textContent='Feeds: '+Object.entries(ages).map(([k,v])=>k+' '+(v==null?'—':v.toFixed(0)+'s')).join(' · ')
   +(Object.keys(S.feedErr).length?' · '+Object.values(S.feedErr).join('; '):'');
  $('feedStatus').textContent='Feeds: '+$('freshness').textContent;
+ const printAges=[ages.kalshi,ages.spot].filter(v=>v!=null);
+ const lastPrintAge=printAges.length?Math.min(...printAges):null;
+ const autoStale=(ages.spot!=null&&ages.spot>10)||(ages.kalshi!=null&&ages.kalshi>10);
+ $('autoLive').innerHTML='<span class="liveDot '+(lastPrintAge==null?'wait':autoStale?'stale':'')+'"></span>auto · '+(lastPrintAge==null?'waiting':autoStale?'stale':'live');
+ $('lastPrint').textContent=lastPrintAge==null?'Last print: waiting on the next print — no feed has landed yet.'
+  :'Last print: '+lastPrintAge.toFixed(0)+'s ago'+(autoStale?' — STALE (>10s), call greyed; do not act on it.':' · feeds fresh.');
  const stale=(ages.spot!=null&&ages.spot>10)||(ages.kalshi!=null&&ages.kalshi>10);
  $('quickCard').classList.toggle('grey',!!stale);
  $('staleAlarm').innerHTML=stale?'<div class="badbox">⚠ STALE DATA — a feed is &gt;10s old. Call greyed out; do not act on it.</div>':'';
- if(!S.mkt||!S.spot){$('decision').textContent='—';$('callLine').textContent='Waiting for Kalshi + spot…';return;}
+ if(!S.mkt||!S.spot){
+  const missing=[!S.mkt?'Kalshi window':null,!S.spot?'BTC spot':null].filter(Boolean).join(' + ');
+  $('waitingState').style.display='';
+  $('waitingState').innerHTML='<b>Waiting on the next print.</b> Still missing: '+missing+'. No call is shown until both land — dashes mean “not in yet,” never a guess.'+(Object.keys(S.feedErr).length?' Feed note: '+Object.values(S.feedErr).join('; ')+'.':'')+' Retrying automatically.';
+  $('heroCall').textContent='Waiting on the next print.';
+  $('readSentence').textContent='Waiting for '+missing+' before reading this window. Nothing is invented while the feed is out.';
+  $('decision').textContent='WAITING';$('decision').className='decision notrade';
+  $('edgeTag').textContent='no call until the print lands';
+  $('callLine').textContent='Waiting on the next print — '+missing+' not in yet.';
+  $('oneThing').textContent='Waiting on the next print ('+missing+'). A missing feed is not a signal.';
+  return;}
+ $('waitingState').style.display='none';
  const m=S.mkt;const close=new Date(m.close_time),open=new Date(m.open_time);
  const mins=Math.max(0,(close-now)/60000);
  const market={minutes_left:mins,target:parseFloat(m.floor_strike),
@@ -984,7 +1012,9 @@ function renderTape(flow){
   ' · imbalance '+(agg.imbalance>=0?'+':'')+agg.imbalance.toFixed(3)+' · venues: '+(agg.exchanges||[]).join(', ');
 }
 function renderSnapshot(){
- const s=S.snapshot;if(!s){$('snapTime').textContent='Snapshot unavailable — record not shown rather than guessed.';return;}
+ const s=S.snapshot;if(!s){$('snapTime').textContent='Snapshot unavailable — record not shown rather than guessed.';
+  $('gateBrier').textContent='snapshot unavailable — bar not shown rather than guessed';
+  $('gateEv').textContent='snapshot unavailable';return;}
  const ageMin=Math.max(0,(Date.now()-new Date(s.generated_at))/60000);
  $('snapTime').textContent='Snapshot '+new Date(s.generated_at).toLocaleString()+' ('+ageMin.toFixed(0)+' min old'+(ageMin>30?', STALE':'')+') · backend ledger is source of truth';
  const r=s.record||{};
@@ -998,6 +1028,11 @@ function renderSnapshot(){
  $('bookDisc').textContent=d.trades?d.wins+'W–'+d.losses+'L · '+(d.pnl_usd>=0?'+':'')+'$'+Number(d.pnl_usd).toFixed(2):'—';
  const sh=(s.shadow_looser_prospective||{}).variants||{};
  $('shadow').innerHTML=Object.entries(sh).map(([k,v])=>k+': '+v.trades+' trades '+v.wins+'W–'+v.losses+'L '+(v.pnl>=0?'+':'')+'$'+Number(v.pnl).toFixed(2)).join('<br>')||'—';
+ const ev=((s.shadow_looser_prospective||{}).variants||{}).ev_positive;
+ $('gateBrier').textContent=r.brier!=null?Number(r.brier).toFixed(4)+' (evidence '+(r.evidence_windows??'—')+' windows)':'not in snapshot';
+ $('gateEv').textContent=ev?ev.trades+' prospective trades · '+ev.wins+'W–'+ev.losses+'L · '+(ev.pnl>=0?'+':'')+'$'+Number(ev.pnl).toFixed(2)+' paper · research only':'not in snapshot';
+ $('gateCal').textContent=(s.model||{}).calibration_candidate||'REJECTED at 150 windows · closed';
+ $('gateLine').textContent='A shadow has to beat the frozen Brier'+(r.brier!=null?' ('+Number(r.brier).toFixed(4)+')':'')+' on identical windows before it can move the call — none has.';
  const p2=s.prophet2||{};
  $('p2SnapTime').textContent='Status snapshot '+new Date(s.generated_at).toLocaleString()+' ('+ageMin.toFixed(0)+' min old'+(ageMin>30?', STALE':'')+')';
  $('p2Hours').textContent=p2.recorded_hours_verified+' / 72 h (verified '+p2.recorded_hours_verified_at+')';
