@@ -1,0 +1,109 @@
+{
+ "generated_at": "2026-12-23T14:16:27.819971+00:00",
+ "source": "backend Prophet ledger-derived files (read-only snapshot; backend is source of truth)",
+ "model": {
+  "version": "1.4.1",
+  "pinned_effective_s": 1.0194,
+  "approved_parameter_set_hash": "e44ed4b35b6bc01232db2ae3084102ddc048398e02f8d255b29def848de606ef",
+  "frozen": true,
+  "calibration_candidate": "checkpoint_calibration REJECTED at 150 windows; closed, no rescue/modify/promote"
+ },
+ "record": {
+  "right": 195,
+  "wrong": 133,
+  "win_pct": 59.5,
+  "evidence_windows": 328,
+  "brier": 0.2361,
+  "ece": 0.022,
+  "mean_confidence_pct": 57.3,
+  "calibration_n_distinct_windows": 332,
+  "previous_window": "9:00-9:15 AM UP 56.1% -> UP (right)"
+ },
+ "five_dollar_book": {
+  "settled_trades": 328,
+  "wins": 195,
+  "losses": 133,
+  "win_rate_pct": 59.5,
+  "pnl_usd": 13.93,
+  "roi_on_spent_pct": 0.9,
+  "pending_trades": 1
+ },
+ "disciplined_book": {
+  "trades": 3,
+  "wins": 2,
+  "losses": 1,
+  "win_rate_pct": 66.7,
+  "pnl_usd": 1.62,
+  "roi_pct": 8.8
+ },
+ "shadow_looser_prospective": {
+  "note": "Prospective paper research only. Pre-start in-sample backtest is NOT evidence and is not shown.",
+  "prospective_windows": 135,
+  "variants": {
+   "all_no_discipline": {
+    "trades": 135,
+    "wins": 77,
+    "losses": 58,
+    "pnl": -17.53,
+    "spent": 634.53,
+    "roi_pct": -2.8,
+    "avg_ask_c": 57.5
+   },
+   "ev_positive": {
+    "trades": 33,
+    "wins": 21,
+    "losses": 12,
+    "pnl": 28.48,
+    "spent": 156.52,
+    "roi_pct": 18.2,
+    "avg_ask_c": 53.2
+   },
+   "conf55_ev_positive": {
+    "trades": 19,
+    "wins": 11,
+    "losses": 8,
+    "pnl": -1.29,
+    "spent": 89.29,
+    "roi_pct": -1.4,
+    "avg_ask_c": 56.6
+   },
+   "ask_max_plus5_conf55": {
+    "trades": 16,
+    "wins": 9,
+    "losses": 7,
+    "pnl": -2.15,
+    "spent": 75.15,
+    "roi_pct": -2.9,
+    "avg_ask_c": 55.4
+   },
+   "current_gates_approx": {
+    "trades": 2,
+    "wins": 2,
+    "losses": 0,
+    "pnl": 5.47,
+    "spent": 9.53,
+    "roi_pct": 57.4,
+    "avg_ask_c": 62.0
+   }
+  }
+ },
+ "prophet2": {
+  "phase": "Phase 1 \u2014 Data Recorder only",
+  "probabilities": null,
+  "note": "No probabilities \u2014 recorder only. Shadow challenger; earns permission through evidence.",
+  "heartbeat_ts": "2026-12-23T14:16:19.741471Z",
+  "storage_bytes": 273525360,
+  "storage_cap_bytes": 60000000000,
+  "storage_cap_note": "60 GB ceiling is guard/permission-enforced only on this host, not externally enforced (accepted residual risk).",
+  "windows_settled_seq": 146,
+  "missed_seq": 76,
+  "venue_ticks_seq": 386536,
+  "kalshi_book_seq": 93800,
+  "health_seq": 13232,
+  "soak_requirement": ">=72 recorded hours AND >=250 windows, 12 acceptance tests, Drive restore/replay drill, owner sign-off",
+  "recorded_hours_verified": 25.73,
+  "recorded_hours_verified_at": "2026-12-22 evening ET interim check (TIME OWED)",
+  "windows_verified_at_interim": 104,
+  "acceptance_check": "2026-12-24 ~20:05 ET (reports only; nothing passes without owner sign-off)"
+ }
+}
