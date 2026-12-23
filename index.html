@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07040f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Prophet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0a0612">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>The Prophet — BTC 15-Minute Analyzer</title>
+<meta name="description" content="Paper-only probability, pricing and risk analyzer for Kalshi Bitcoin 15-minute up/down markets. Right side. Right price. Or no trade.">
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{
+  --bg:#07040f;--panel:#110a1c;--panel2:#1a1028;--line:#2a1a40;
+  --txt:#eee8ff;--mut:#9a88c0;--acc:#a855f7;--up:#22c55e;--dn:#ef4444;--warn:#eab308;
+  --safe-top:env(safe-area-inset-top,0px);--safe-bot:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#050308;color:var(--txt);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100dvh;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1280px;margin:0 auto;padding:8px 10px calc(12px + var(--safe-bot));padding-top:calc(6px + var(--safe-top))}
+header{display:flex;align-items:center;gap:12px;padding:8px 4px 10px;border-bottom:1px solid var(--line)}
+.orb{font-size:28px}
+h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-0.3px}
+.tag{color:var(--mut);font-size:12px;margin-left:auto}
+.layout{display:grid;grid-template-columns:1.6fr 1fr;gap:12px;margin-top:10px}
+@media(max-width:980px){.layout{grid-template-columns:1fr}}
+#chart{height:380px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.side{display:flex;flex-direction:column;gap:10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.panel h2{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.signaled{font-size:28px;font-weight:800;letter-spacing:-0.5px;margin:2px 0 6px}
+.signaled.down{color:var(--dn)}.signaled.up{color:var(--up)}
+.meta-row{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-bottom:8px}
+.meta-row strong{color:var(--txt)}
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.gauge{text-align:center;padding:8px;background:#0d0816;border-radius:10px;border:1px solid #1f1530}
+.gauge .num{font-size:26px;font-weight:800;line-height:1}
+.gauge .lbl{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-top:2px}
+.gauge.up .num{color:var(--up)}.gauge.dn .num{color:var(--dn)}
+.price-row{display:flex;align-items:baseline;justify-content:space-between}
+.big-price{font-size:30px;font-weight:800;line-height:1}
+.read{font-size:20px;font-weight:700;margin:4px 0}
+.read.down{color:var(--dn)}.read.up{color:var(--up)}
+.countdown{width:70px;height:70px;border-radius:50%;border:3px solid var(--acc);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;flex-shrink:0;background:#0d0816}
+.notice-item{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1f1530;font-size:13.5px}
+.notice-item:last-child{border-bottom:0}
+.k{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.small{font-size:12.5px;color:var(--mut);line-height:1.4}
+.bar{height:8px;background:#1a1028;border-radius:999px;overflow:hidden;display:flex;margin:6px 0}
+.bar .u{background:var(--up)}.bar .d{background:var(--dn)}
+.tabs{display:flex;gap:6px;margin:8px 0}
+.tabs button{background:#1a1028;color:var(--mut);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;min-height:36px}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.decision{font-size:16px;font-weight:800;text-align:center;padding:6px 0;border-radius:8px;margin:6px 0}
+.paper{background:rgba(34,197,94,.15);color:var(--up)}
+.notrade{background:rgba(234,179,8,.12);color:var(--warn)}
+#status{font-size:12px;color:var(--mut);text-align:center;margin:4px 0}
+.stale{color:var(--warn);font-weight:600}
+footer{text-align:center;color:var(--mut);font-size:11.5px;padding:16px 8px 4px}
+button.act{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:600;cursor:pointer;width:100%;margin-top:8px}
+.lock-row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.lock-dot{width:8px;height:8px;border-radius:50%;background:#444}
+.lock-dot.on{background:var(--up)}
+.contract-mini{height:90px;background:#0d0816;border-radius:8px;border:1px solid #1f1530;margin-top:6px;position:relative;overflow:hidden}
+.contract-mini canvas{width:100%;height:100%;display:block}
+.contract-mini .label{position:absolute;top:6px;left:8px;font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;pointer-events:none}
+@media(max-width:980px){
+  #chart{height:260px}
+  .big-price{font-size:24px}
+  .signaled{font-size:24px}
+  .gauges{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="orb">🔮</div>
+  <h1>The Prophet</h1>
+  <div class="tag">Paper only · Right side. Right price. Or no trade.</div>
+  <div class="small" style="margin-top:4px">Simplified, uncalibrated companion model — not frozen v1.4.1, no graded ledger. Probabilities are estimates, not evidence.</div>
+</header>
+
+<div id="status">Loading live data…</div>
+
+<div class="layout">
+  <div>
+    <div class="panel" style="margin-bottom:12px">
+      <div class="k">This window</div>
+      <div class="signaled" id="signaled">—</div>
+      <div class="meta-row">
+        <span>Window opened <strong id="sigTime">—</strong></span>
+        <span id="sigCost">DOWN costs now —</span>
+        <span>Time left <strong id="sigSince">—</strong></span>
+      </div>
+      <div class="small" id="closeCall">—</div>
+      <div class="small" id="momentum" style="margin-top:6px;color:var(--muted)">—</div>
+    </div>
+    <div id="chart"></div>
+    <div class="panel" style="margin-top:12px">
+      <div class="lock-row"><span class="lock-dot" id="lockDot"></span> <span id="lockStatus">Late-window strength</span></div>
+      <div style="height:6px;background:#1f1530;border-radius:3px;margin:6px 0;overflow:hidden">
+        <div id="lockBar" style="height:100%;width:0%;background:var(--up);transition:width .3s"></div>
+      </div>
+      <div class="small" id="lockNote">—</div>
+      <div class="contract-mini" id="contractMini">
+        <div class="label">Contract price action · live</div>
+        <canvas id="contractCanvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="panel">
+      <div class="price-row">
+        <div>
+          <div class="k">This read · 1m</div>
+          <div class="big-price" id="spot">—</div>
+        </div>
+        <div class="countdown" id="left">—</div>
+      </div>
+      <div class="bar" id="flowBar" style="margin-top:8px">
+        <div id="flowBuy" style="width:50%;background:var(--up)"></div>
+        <div id="flowSell" style="width:50%;background:var(--dn)"></div>
+      </div>
+      <div class="small" id="flowText" style="text-align:center;margin-top:2px">Buy / Sell —</div>
+      <div class="read" id="call">—</div>
+      <div class="gauges">
+        <div class="gauge up"><div class="num" id="gUp">—</div><div class="lbl">UP</div></div>
+        <div class="gauge dn"><div class="num" id="gDn">—</div><div class="lbl">DOWN</div></div>
+      </div>
+      <div class="small" style="text-align:center;margin-top:4px;color:var(--mut)">Flip risk <strong id="flipG">—</strong></div>
+      <div class="decision" id="decision">—</div>
+      <div class="small" id="reason"></div>
+      <div class="small" id="activeVol"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Session scoreboard</h2>
+      <div class="small" id="scoreboard">—</div>
+      <div class="small" id="breakdown" style="margin-top:8px;line-height:1.5">—</div>
+      <div class="small" id="analytics" style="margin-top:6px;font-size:11px;color:var(--mut)">—</div>
+      <canvas id="equityCurve" width="280" height="40" style="width:100%;height:40px;margin-top:6px;background:#0d0816;border-radius:4px"></canvas>
+    </div>
+
+    <div class="panel">
+      <h2>Warning signs</h2>
+      <div id="warnings" class="small" style="line-height:1.6">—</div>
+    </div>
+
+    <div class="panel">
+      <h2>Take notice</h2>
+      <div class="notice-item"><span>Target to beat</span><span id="target">—</span></div>
+      <div class="notice-item"><span>Distance</span><span id="dist">—</span></div>
+      <div class="notice-item"><span>Flip risk</span><span id="flip">—</span></div>
+      <div class="notice-item"><span>Ask / max</span><span id="askmax">—</span></div>
+      <div class="notice-item"><span>EV after fees</span><span id="ev">—</span></div>
+      <div class="notice-item"><span>Window</span><span id="window">—</span></div>
+    </div>
+
+    <div class="panel">
+      <h2>Pattern / context</h2>
+      <div class="notice-item"><span>EMA 9</span><span id="ema9">—</span></div>
+      <div class="notice-item"><span>EMA 21</span><span id="ema21">—</span></div>
+      <div class="notice-item"><span>RSI 14</span><span id="rsi">—</span></div>
+      <div class="notice-item"><span>EWMA vol</span><span id="vol">—</span></div>
+      <div class="notice-item"><span>Hist vol</span><span id="volHist">—</span></div>
+      <div class="tabs" style="margin-top:10px">
+        <button id="volEwma" class="on">Blended</button>
+        <button id="volHistBtn">Historical</button>
+      </div>
+      <div style="margin-top:12px;font-size:12px;color:var(--mut)">
+        Quiet zone threshold
+        <input type="range" id="quietThresh" min="0.50" max="0.95" step="0.05" value="0.75" style="width:100%;margin-top:4px">
+        <div style="text-align:center;margin-top:2px"><span id="quietVal">0.75</span> vol ratio</div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;font-size:12px">
+        <button id="themeBtn" class="act">Theme</button>
+        <button id="soundBtn" class="act">Sound: off</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>One thing to watch</h2>
+      <p class="small" id="watch">—</p>
+    </div>
+  </div>
+</div>
+
+<div class="panel" style="margin-top:12px">
+  <h2>Session paper log</h2>
+  <button class="act" id="logBtn">Log current call as paper</button>
+  <div style="margin-top:8px">
+    <button class="act" id="markCorrect" style="margin-right:6px">Mark last correct</button>
+    <button class="act" id="markWrong">Mark last wrong</button>
+  </div>
+  <div style="margin-top:8px">
+    <button class="act" id="exportCsv" style="margin-right:6px">Export CSV</button>
+    <button class="act" id="resetLog">Reset session</button>
+  </div>
+  <div style="margin-top:8px;font-size:12px;color:var(--mut)">
+    Max daily signals
+    <input type="number" id="maxDaily" min="1" max="50" value="12" style="width:50px;margin-left:6px;background:#1a1028;color:var(--bone);border:1px solid #2a1a40;border-radius:4px;padding:2px 4px">
+  </div>
+  <div id="bt" style="margin:8px 0;font-size:13px;color:var(--muted)">Evidence: prospective paper log only — no candle-only backtest (it cannot reproduce Kalshi asks or official settlement).</div>
+  <div style="overflow-x:auto;margin-top:8px">
+    <table id="log" style="width:100%;border-collapse:collapse;font-size:13px"></table>
+  </div>
+</div>
+
+<footer>The Prophet · Evidence first. Permission second. Never manufacture confidence. · Paper only</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmt$=n=>n==null||isNaN(n)?'—':'$'+Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=n=>n==null?'—':(n*100).toFixed(1)+'%';
+const cents=n=>n==null?'—':(n*100).toFixed(1)+'¢';
+function phi(z){return .5*(1+Math.tanh(z/Math.sqrt(2)*.7978845608*(1+.044715*z*z)))}
+
+// Core probability model (shared by live and backtest)
+function computePUp(opts){
+  const {spot,target,mins,sigma,mu=0,regime='normal',jump=false,eventMode=false,skew=0,pathHigh,pathLow,pathOpen}=opts;
+  if(!spot||!target||spot<=0||target<=0) return 0.5;
+  let tFloor=0.6 + Math.max(0, 3.5-mins)*0.15;
+  if(jump) tFloor+=0.4;
+  if(regime==='spike') tFloor+=0.3;
+  if(regime==='quiet') tFloor+=0.18;
+  if(eventMode) tFloor+=0.35;
+  const tEff=Math.max(mins, tFloor);
+
+  let adjMu=mu;
+  if(pathHigh&&pathLow&&pathOpen){
+    const range=pathHigh-pathLow;
+    const pos=(spot-pathLow)/Math.max(range,1);
+    if(range/spot>0.0015 && pos>0.75 && spot>target) adjMu-=0.00015;
+    if(range/spot>0.0015 && pos<0.25 && spot<target) adjMu+=0.00015;
+  }
+  if(skew&&Math.abs(Math.log(spot/target))<0.002) adjMu-=skew*0.35;
+
+  const logM=Math.log(spot/target);
+  let z=(logM+(adjMu-0.5*sigma*sigma)*tEff)/(sigma*Math.sqrt(tEff));
+  const volNorm=sigma/0.0012;
+  const regimeShrink=1/(1+Math.max(0,volNorm-1.05)*0.5);
+  z*=regimeShrink;
+  const distNorm=Math.abs(logM)/(sigma*Math.sqrt(Math.max(tEff,1)));
+  const interaction=1 - 0.16*Math.max(0,1.15-distNorm)*Math.max(0,(4-mins)/4)*Math.min(1.5,volNorm);
+  z*=Math.max(0.70, interaction);
+  const zAdj=z*0.87/(1+0.09*Math.abs(z));
+  return Math.min(0.94,Math.max(0.06,phi(zAdj)));
+}
+let S={spot:null,spotT:0,mkt:null,mktT:0,flow:null,ema:null,vol:null,volHist:null,volMode:'ewma',contractHist:[],eventMode:false,eventName:'',lastLoggedTicker:null};
+
+// Static high-impact event windows (UTC). Extend as needed.
+const EVENT_CAL=[]; // Add only verified official release windows; context only, never a directional signal.
+function checkEvent(){
+  const now=Date.now();
+  S.eventMode=false; S.eventName='';
+  for(const e of EVENT_CAL){
+    const s=new Date(e.start).getTime(), en=new Date(e.end).getTime();
+    if(now>=s && now<=en){ S.eventMode=true; S.eventName=e.name; break; }
+  }
+}
+setInterval(checkEvent,30000); checkEvent();
+S.volMode=localStorage.getItem('prophetVolMode')||'ewma';
+function setVolMode(mode){
+  S.volMode=mode;
+  localStorage.setItem('prophetVolMode',mode);
+  $('volEwma').classList.toggle('on',mode==='ewma');
+  $('volHistBtn').classList.toggle('on',mode==='hist');
+  render();
+}
+$('volEwma').onclick=()=>setVolMode('ewma');
+$('volHistBtn').onclick=()=>setVolMode('hist');
+setVolMode(S.volMode);
+
+// Quiet threshold
+const quietInput=$('quietThresh');
+const quietVal=$('quietVal');
+const savedQuiet=localStorage.getItem('prophetQuietThresh');
+if(savedQuiet) quietInput.value=savedQuiet;
+quietVal.textContent=Number(quietInput.value).toFixed(2);
+quietInput.addEventListener('input',()=>{
+  const v=Number(quietInput.value);
+  quietVal.textContent=v.toFixed(2);
+  localStorage.setItem('prophetQuietThresh',v);
+  S.quietThresh=v;
+  render();
+});
+S.quietThresh=Number(quietInput.value);
+
+// Chart
+const chart=LightweightCharts.createChart($('chart'),{
+  layout:{background:{color:'#110a1c'},textColor:'#9a88c0'},
+  grid:{vertLines:{color:'#1f1530'},horzLines:{color:'#1f1530'}},
+  crosshair:{mode:LightweightCharts.CrosshairMode.Normal},
+  rightPriceScale:{borderColor:'#2a1a40'},
+  timeScale:{borderColor:'#2a1a40',timeVisible:true,secondsVisible:false},
+  autoSize:true
+});
+const candleSeries=chart.addCandlestickSeries({
+  upColor:'#22c55e',downColor:'#ef4444',borderUpColor:'#22c55e',borderDownColor:'#ef4444',wickUpColor:'#22c55e',wickDownColor:'#ef4444'
+});
+let targetLine=null;
+
+async function jget(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+
+async function pollSpot(){
+  try{const d=await jget('https://api.exchange.coinbase.com/products/BTC-USD/ticker');
+    S.spot=parseFloat(d.price);S.spotT=Date.now();}catch(e){}
+  render();
+}
+async function pollFlow(){
+  try{
+    const t=await jget('https://api.exchange.coinbase.com/products/BTC-USD/trades?limit=100');
+    let buy=0,sell=0;
+    t.forEach(x=>{const v=parseFloat(x.size); if(x.side==='sell')buy+=v; else sell+=v;});
+    S.flow={buy,sell,src:'Coinbase'};
+  }catch(e){}
+
+  // Attempt Binance for comparison (may fail on CORS)
+  try{
+    const bt=await jget('https://api.binance.com/api/v3/trades?symbol=BTCUSDT&limit=100');
+    let bBuy=0,bSell=0;
+    bt.forEach(x=>{const v=parseFloat(x.qty); if(!x.isBuyerMaker) bBuy+=v; else bSell+=v;});
+    S.binanceFlow={buy:bBuy,sell:bSell};
+  }catch(e){ S.binanceFlow=null; }
+}
+async function pollCandles(){
+  try{const end=new Date(),start=new Date(end-4*3600e3);
+    const u=`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60&start=${start.toISOString()}&end=${end.toISOString()}`;
+    const raw=(await jget(u)).sort((a,b)=>a[0]-b[0]);
+    const candles=raw.map(x=>({time:x[0],open:x[3],high:x[2],low:x[1],close:x[4]}));
+    candleSeries.setData(candles);
+    const c=raw.map(x=>x[4]);
+    const ema=(a,n)=>{const k=2/(n+1);let e=a[0];a.forEach(v=>e=v*k+e*(1-k));return e};
+    let g=0,l=0;for(let i=c.length-14;i<c.length;i++){const d=c[i]-c[i-1];d>0?g+=d:l-=d}
+    S.ema={e9:ema(c,9),e21:ema(c,21),rsi:l===0?100:100-100/(1+g/l)};
+    S.closes=c.slice(-30); // keep recent closes for multi-tf slopes
+    if(c.length>40){
+      const rets=[];
+      const startI=Math.max(1,c.length-180);
+      for(let i=startI;i<c.length;i++){
+        if(c[i]>0&&c[i-1]>0) rets.push(Math.log(c[i]/c[i-1]));
+      }
+      if(rets.length>=40){
+        // Historical (simple)
+        const histRets=rets.slice(-90);
+        const mean=histRets.reduce((a,b)=>a+b,0)/histRets.length;
+        const vHist=histRets.reduce((a,b)=>a+(b-mean)*(b-mean),0)/(histRets.length-1);
+        S.volHist=Math.max(0.0003,Math.min(0.003,Math.sqrt(Math.max(vHist,1e-10))));
+
+        // Short EWMA (λ=0.94 ~ 11 min half-life)
+        let vShort=rets.slice(0,8).reduce((s,r)=>s+r*r,0)/8;
+        for(let i=8;i<rets.length;i++) vShort=0.94*vShort+0.06*rets[i]*rets[i];
+
+        // Longer EWMA (λ=0.98 ~ 34 min half-life)
+        let vLong=rets.slice(0,20).reduce((s,r)=>s+r*r,0)/20;
+        for(let i=20;i<rets.length;i++) vLong=0.98*vLong+0.02*rets[i]*rets[i];
+
+        // Blended + mild Yang-Zhang style boost using recent range
+        const recent=raw.slice(-30);
+        let yz=0,n=0;
+        for(let i=1;i<recent.length;i++){
+          const o=recent[i][3],h=recent[i][2],l=recent[i][1],cl=recent[i][4],pc=recent[i-1][4];
+          if(o>0&&h>0&&l>0&&cl>0&&pc>0){
+            const rs=Math.log(h/cl)*Math.log(h/o)+Math.log(l/cl)*Math.log(l/o);
+            yz+=rs; n++;
+          }
+        }
+        const yzVol=n>5?Math.sqrt(yz/n):0;
+        const blended=0.55*Math.sqrt(vShort)+0.35*Math.sqrt(vLong)+0.1*yzVol;
+        S.vol=Math.max(0.0003,Math.min(0.003,blended));
+
+        // Moneyness buckets: separate short vol for near vs far moves
+        // Approximate by splitting recent returns based on absolute size
+        const nearRets=[], farRets=[];
+        for(let i=Math.max(0,rets.length-40);i<rets.length;i++){
+          if(Math.abs(rets[i])<0.0012) nearRets.push(rets[i]);
+          else farRets.push(rets[i]);
+        }
+        const varOf=arr=>{
+          if(arr.length<6) return null;
+          const m=arr.reduce((a,b)=>a+b,0)/arr.length;
+          return arr.reduce((a,b)=>a+(b-m)*(b-m),0)/(arr.length-1);
+        };
+        const vNear=varOf(nearRets), vFar=varOf(farRets);
+        S.volNear=vNear?Math.max(0.00025,Math.min(0.0025,Math.sqrt(vNear))):S.vol*0.85;
+        S.volFar=vFar?Math.max(0.0004,Math.min(0.0035,Math.sqrt(vFar))):S.vol*1.15;
+
+        // ATR for regime
+        let atr10=0,atr30=0;
+        const ranges=raw.slice(-30).map(x=>x[2]-x[1]);
+        if(ranges.length>=10){
+          atr10=ranges.slice(-10).reduce((a,b)=>a+b,0)/10;
+          atr30=ranges.reduce((a,b)=>a+b,0)/ranges.length;
+        }
+        const volRatio=Math.sqrt(vShort)/Math.max(Math.sqrt(vLong),1e-8);
+        const qThresh=S.quietThresh||0.75;
+        let regime='normal';
+        if(volRatio<qThresh && atr10<atr30*0.7) regime='quiet';
+        else if(volRatio>1.45 || atr10>atr30*1.6) regime='elevated';
+        if(ranges.length && ranges[ranges.length-1]>atr30*3.5) regime='spike';
+        S.regime=regime;
+        S.atr10=atr10; S.atr30=atr30;
+
+        // Jump flag
+        const lastRet=rets[rets.length-1]||0;
+        S.jump=Math.abs(lastRet)>3.2*Math.sqrt(vShort);
+
+        // Local skew (downside vs upside magnitude)
+        const ups=rets.filter(r=>r>0), dns=rets.filter(r=>r<0);
+        const avgUp=ups.length?ups.reduce((a,b)=>a+b,0)/ups.length:0;
+        const avgDn=dns.length?Math.abs(dns.reduce((a,b)=>a+b,0)/dns.length):0;
+        S.skew=avgDn-avgUp; // positive = downside larger
+
+        // Path state inside approximate current window (last 15 bars)
+        const win=raw.slice(-15);
+        if(win.length){
+          S.pathHigh=Math.max(...win.map(x=>x[2]));
+          S.pathLow=Math.min(...win.map(x=>x[1]));
+          S.pathOpen=win[0][3];
+        }
+        S.rawCandles=raw;
+      }
+    }
+  }catch(e){}
+  // No candle-only backtest: it cannot reproduce historical Kalshi asks or BRTI settlement.
+}
+async function pollMarket(){
+  try{
+    const d=await jget('https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=KXBTC15M&status=open&limit=5');
+    const now=Date.now();
+    const ms=(d.markets||[]).filter(m=>new Date(m.close_time)>now)
+      .sort((a,b)=>new Date(a.close_time)-new Date(b.close_time));
+    if(ms.length){S.mkt=ms[0];S.mktT=Date.now();}
+  }catch(e){}
+  render();
+}
+function ask(m,side){
+  if(!m)return null;
+  const d=m[side+'_ask_dollars'],c=m[side+'_ask'];
+  if(d!=null)return parseFloat(d); if(c!=null)return c/100; return null;
+}
+function drawContract(){
+  const c=$('contractCanvas');
+  if(!c) return;
+  const ctx=c.getContext('2d');
+  const w=c.width=c.offsetWidth*2, h=c.height=c.offsetHeight*2;
+  ctx.clearRect(0,0,w,h);
+  const hist=S.contractHist;
+  if(hist.length<2) return;
+  const min=Math.min(...hist), max=Math.max(...hist);
+  const range=max-min||0.01;
+  ctx.beginPath();
+  ctx.strokeStyle='#a855f7';
+  ctx.lineWidth=2;
+  hist.forEach((v,i)=>{
+    const x=(i/(hist.length-1))*w;
+    const y=h-((v-min)/range)*(h-8)-4;
+    i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+  });
+  ctx.stroke();
+  // fill under
+  ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.closePath();
+  ctx.fillStyle='rgba(168,85,247,0.12)';
+  ctx.fill();
+}
+
+function render(){
+  const m=S.mkt,now=Date.now();
+  const spotAge=S.spotT?Math.round((now-S.spotT)/1000):null;
+  $('spot').textContent=fmt$(S.spot);
+  if(S.ema){$('ema9').textContent=fmt$(S.ema.e9);$('ema21').textContent=fmt$(S.ema.e21);$('rsi').textContent=S.ema.rsi.toFixed(0);}
+  if(S.vol)$('vol').textContent=(S.vol*100).toFixed(3)+'%';
+  if(S.volHist)$('volHist').textContent=(S.volHist*100).toFixed(3)+'%';
+  if(!m){$('status').innerHTML='<span class="stale">Kalshi unavailable (CORS/rate limit) — chart still live.</span>';return;}
+  const target=parseFloat(m.floor_strike),close=new Date(m.close_time),open=new Date(m.open_time);
+  const mins=Math.max(0,(close-now)/60000);
+  $('target').textContent=fmt$(target);
+  $('window').textContent=open.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' – '+close.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  const mm=Math.floor(mins),ss=String(Math.floor((mins%1)*60)).padStart(2,'0');
+  $('left').textContent=mm+':'+ss;
+  const mAge=Math.round((now-S.mktT)/1000);
+  $('status').innerHTML=mAge>30?`<span class="stale">Market data stale ${mAge}s</span>`:'Live · paper only';
+  if(target&&!isNaN(target)){
+    if(targetLine) candleSeries.removePriceLine(targetLine);
+    targetLine=candleSeries.createPriceLine({price:target,color:'#a855f7',lineWidth:1,lineStyle:2,title:'Target'});
+  }
+  if(S.spot&&target){
+    const useHist=S.volMode==='hist'&&S.volHist;
+    let baseSigma=(useHist?S.volHist:S.vol)||0.0009;
+
+    // Moneyness-bucket interpolation
+    const absLog=Math.abs(Math.log(S.spot/target));
+    const nearW=Math.max(0, Math.min(1, (0.0022-absLog)/0.0014)); // 1 when very near, 0 when far
+    const sigmaNear=S.volNear||baseSigma*0.9;
+    const sigmaFar=S.volFar||baseSigma*1.1;
+    let sigma=nearW*sigmaNear+(1-nearW)*sigmaFar;
+    sigma=Math.max(0.00028,Math.min(0.0032,sigma));
+
+    // Jump / regime / event adjustments
+    let tFloor=0.6 + Math.max(0, 3.5-mins)*0.15;
+    if(S.jump){ tFloor+=0.4; sigma*=1.22; }
+    if(S.regime==='spike'){ tFloor+=0.3; sigma*=1.12; }
+    if(S.regime==='elevated') sigma*=1.06;
+    if(S.regime==='quiet'){ tFloor+=0.18; sigma*=0.94; }
+    if(S.eventMode){ tFloor+=0.35; sigma*=1.28; }   // event calendar boost
+    const tEff=Math.max(mins, tFloor);
+
+    // Trend-strength multiplier on drift + mild mean-reversion
+    let mu=0;
+    if(S.ema&&S.spot){
+      const slope=(S.ema.e9-S.ema.e21)/S.spot;
+      const trendStr=Math.min(1.8, Math.abs(slope)/0.0012);
+      mu=Math.max(-0.0004,Math.min(0.0004,slope*0.10*trendStr));
+      if(Math.abs(slope)>0.0018) mu*=0.55; // mean-reversion after strong move
+    }
+
+    // Path-dependent adjustment (excursion already taken)
+    let pathAdj=0;
+    if(S.pathHigh&&S.pathLow&&S.pathOpen){
+      const range=S.pathHigh-S.pathLow;
+      const pos=(S.spot-S.pathLow)/Math.max(range,1);
+      if(range/S.spot>0.0015 && pos>0.75 && S.spot>target) pathAdj-=0.00015; // extended up, mild fade
+      if(range/S.spot>0.0015 && pos<0.25 && S.spot<target) pathAdj+=0.00015; // extended down, mild bounce
+    }
+    mu+=pathAdj;
+
+    // Skew adjustment (downside larger → slight negative bias near strike)
+    if(S.skew&&Math.abs(Math.log(S.spot/target))<0.002){
+      mu -= S.skew*0.35;
+    }
+
+    const logM=Math.log(S.spot/target);
+    let z=(logM+(mu-0.5*sigma*sigma)*tEff)/(sigma*Math.sqrt(tEff));
+
+    // Regime tempering
+    const volNorm=sigma/0.0012;
+    const regimeShrink=1/(1+Math.max(0,volNorm-1.05)*0.5);
+    z*=regimeShrink;
+
+    // Distance-time-vol interaction
+    const distNorm=Math.abs(logM)/(sigma*Math.sqrt(Math.max(tEff,1)));
+    const interaction=1 - 0.16*Math.max(0,1.15-distNorm)*Math.max(0,(4-mins)/4)*Math.min(1.5,volNorm);
+    z*=Math.max(0.70, interaction);
+
+    // Fat-tail compression
+    const zAdj=z*0.87/(1+0.09*Math.abs(z));
+    let pUp=Math.min(0.94,Math.max(0.06,phi(zAdj)));
+
+    // Independent model probability: Kalshi price is compared for EV, never blended into pUp.
+    // No online calibration from tiny manually graded samples; calibration stays frozen pending evidence.
+    const up=pUp>=.5,p=up?pUp:1-pUp,flip=1-p;
+    const a=ask(m,up?'yes':'no');
+    const fee=a?0.07*a*(1-a):0;
+
+    // Volatility- and time-adjusted edge requirement
+    const volScale=Math.min(1.8, Math.max(0.7, sigma/0.0011));
+    const timePenalty=mins<5 ? (5-mins)*0.008 : 0;
+    let edgeReq=0.045*volScale + timePenalty;
+    if(S.eventMode) edgeReq+=0.025;
+
+    // Fixed discipline: recent wins/losses do not move the edge requirement.
+    // Time-of-day filter (UTC hours roughly corresponding to quieter sessions)
+    const hour=new Date().getUTCHours();
+    const quietHours=hour>=0 && hour<6; // rough Asian quiet window
+    if(quietHours) edgeReq+=0.015;
+
+    // Realized vs implied gap
+    if(S.vol && S.volHist && S.vol > S.volHist*1.3) edgeReq+=0.01;
+
+    // Consecutive-window memory (chop detection)
+    if(S.lastCloseDist && S.lastCloseDist<0.0012) edgeReq+=0.012;
+    const maxP=p - edgeReq;
+    const ev=a==null?null:p-a-fee;
+
+    // Late-window no-new-entry mode
+    const secsLeft=mins*60;
+    const decisive=Math.abs(Math.log(S.spot/target)) > 1.6*sigma*Math.sqrt(Math.max(mins,0.3));
+    const lockMode=secsLeft<95 && decisive && p>0.72;
+
+    // Multi-timeframe slope agreement (1m / 3m / 6m)
+    let slope1=0, slope3=0, slope6=0, agree=0;
+    if(S.closes && S.closes.length>=8){
+      const cl=S.closes;
+      const n=cl.length;
+      slope1=(cl[n-1]-cl[n-2])/cl[n-2];
+      slope3=(cl[n-1]-cl[n-4])/cl[n-4];
+      slope6=(cl[n-1]-cl[n-7])/cl[n-7];
+      const dirSign=up?1:-1;
+      if(slope1*dirSign>0) agree++;
+      if(slope3*dirSign>0) agree++;
+      if(slope6*dirSign>0) agree++;
+    }
+    const slopeAgree=agree>=2; // at least two of three agree with model direction
+
+    // Projected momentum zone (next 4 / 6 / 8 min)
+    let proj4=null, proj6=null, proj8=null;
+    if(S.closes && S.closes.length>=6 && S.spot){
+      const cl=S.closes, n=cl.length;
+      const s1=(cl[n-1]-cl[n-2])/cl[n-2];
+      const s3=(cl[n-1]-cl[n-4])/cl[n-4];
+      const slope=(s1*0.6 + s3*0.4); // blend short slopes
+      proj4=S.spot * (1 + slope*4);
+      proj6=S.spot * (1 + slope*6);
+      proj8=S.spot * (1 + slope*8);
+    }
+
+    // Liquidity / spread gate
+    const yesAsk=ask(m,'yes'), noAsk=ask(m,'no');
+    const spread=(yesAsk!=null && noAsk!=null) ? (yesAsk + noAsk - 1) : null;
+    const liquid=spread==null || spread<0.08; // tight enough to trade
+
+    const confGate=0.65; // fixed gate; tiny session samples do not move it
+
+    // Hard abstain zones
+    const absLogWarn=Math.abs(Math.log(S.spot/target));
+    const coinFlipZone=absLog < 0.85*sigma*Math.sqrt(Math.max(tEff,0.5)) && mins<4.2;
+    const dangerZone=(S.jump||S.regime==='spike'||S.eventMode) && mins<7;
+    const abstain=coinFlipZone||dangerZone||lockMode;
+
+    const gates=[
+      ['confidence ≥'+(confGate*100).toFixed(0)+'%',p>=confGate],
+      ['edge ≥'+(edgeReq*100).toFixed(1)+'¢',ev!=null&&ev>=edgeReq],
+      ['flip ≤35%',flip<=.35],
+      ['ask ≤ max',a!=null&&a<=maxP],
+      ['no abstain zone',!abstain],
+      ['slope agreement (2/3)',slopeAgree],
+      ['liquidity ok',liquid]
+    ];
+    const paper=gates.every(g=>g[1]) && !lockMode;
+    const dir=up?'UP':'DOWN';
+    const nearStrikeForce=absDist < 0.5*sigma*Math.sqrt(Math.max(mins,0.5)) && mins<4;
+    const lateFade=secsLeft<90 && p<0.75;
+    // Max daily signals soft cap
+    let dailyCount=0;
+    try{
+      const today=new Date().toISOString().slice(0,10);
+      const rows=JSON.parse(localStorage.getItem('prophetLog')||'[]');
+      dailyCount=rows.filter(r=>r.t && r.t.startsWith(today)).length;
+    }catch(e){}
+    const maxDaily=Number($('maxDaily')?.value)||12;
+    const underDailyCap=dailyCount<maxDaily;
+
+    const hasCall=paper && !lockMode && !nearStrikeForce && !lateFade && underDailyCap;
+    $('signaled').textContent=hasCall ? `Paper signal: ${dir}.` : 'Reading the market.';
+    $('signaled').className='signaled '+(hasCall?(up?'up':'down'):'');
+    $('sigTime').textContent=open.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+    $('sigCost').textContent=(up?'UP':'DOWN')+' costs now '+(a!=null?cents(a):'—');
+    $('sigSince').textContent=mins.toFixed(0)+' min';
+
+    // Warning signs
+    const warnings=[];
+    if(!underDailyCap) warnings.push(`Daily signal cap reached (${dailyCount}/${maxDaily})`);
+    if(S.jump) warnings.push('Jump flag active');
+    if(S.regime==='spike') warnings.push('Spike regime');
+    if(S.eventMode) warnings.push(`Event window: ${S.eventName||'high impact'}`);
+    if(coinFlipZone) warnings.push('Near coin-flip zone');
+    if(!slopeAgree) warnings.push('Slopes disagree');
+    if(flip>0.35) warnings.push(`Flip risk elevated (${pct(flip)})`);
+    if(spread!=null && spread>=0.08) warnings.push('Wide spread');
+    if(spread!=null && spread>0.06) warnings.push('Spread expansion');
+    if(mins<3) warnings.push('Final stretch — low time left');
+    const absDist=Math.abs(Math.log(S.spot/target));
+    if(absDist < 0.6*sigma*Math.sqrt(Math.max(mins,0.5))) warnings.push('Close to strike');
+
+    // New tiers
+    const nearStrike=absDist < 0.5*sigma*Math.sqrt(Math.max(mins,0.5)) && mins<4;
+    if(nearStrike) warnings.push('Near-strike compression');
+
+    // Slope divergence (1m vs longer)
+    if(S.closes && S.closes.length>=8){
+      const cl=S.closes, n=cl.length;
+      const s1=(cl[n-1]-cl[n-2])/cl[n-2];
+      const s3=(cl[n-1]-cl[n-4])/cl[n-4];
+      const s6=(cl[n-1]-cl[n-7])/cl[n-7];
+      const dirSign=up?1:-1;
+      if(s1*dirSign<0 && (s3*dirSign>0 || s6*dirSign>0)) warnings.push('Slope divergence');
+    }
+
+    // Event proximity (±15 min)
+    const now=Date.now();
+    for(const e of EVENT_CAL){
+      const s=new Date(e.start).getTime(), en=new Date(e.end).getTime();
+      if(Math.abs(now-s)<15*60*1000 || Math.abs(now-en)<15*60*1000){
+        warnings.push(`Event proximity: ${e.name}`);
+        break;
+      }
+    }
+
+    // Quiet-zone bleed
+    if(S.regime==='quiet' && p>0.70) warnings.push('Quiet-zone bleed (high p in quiet)');
+
+    // Momentum stall
+    if(proj4 && proj6 && target){
+      const clears=(up && proj4>target && proj6>target) || (!up && proj4<target && proj6<target);
+      if(!clears) warnings.push('Momentum stall — projection misses strike');
+    }
+
+    // Late-window fade
+    if(secsLeft<90 && p<0.75) warnings.push('Late-window fade');
+
+    // Vol regime mismatch (short vol rising while still normal)
+    if(S.regime==='normal' && S.vol && S.volHist && S.vol > S.volHist*1.25) warnings.push('Vol regime mismatch');
+
+    // Path exhaustion
+    if(S.pathHigh && S.pathLow && S.spot){
+      const range=S.pathHigh-S.pathLow;
+      const pos=(S.spot-S.pathLow)/Math.max(range,1);
+      if(pos>0.92 || pos<0.08) warnings.push('Path exhaustion (near window extreme)');
+    }
+
+    // Kalshi mid divergence
+    if(S.mkt && S.mkt.yes && S.mkt.no){
+      const mid=(S.mkt.yes+S.mkt.no)/2;
+      if(Math.abs(p-mid)>0.12) warnings.push('Kalshi mid divergence >12¢');
+    }
+
+    // Consecutive failed paper calls (grade cap later)
+    let failStreak=0;
+    try{
+      const rows=JSON.parse(localStorage.getItem('prophetLog')||'[]').slice(0,5);
+      for(const r of rows){
+        if(r.decision && r.decision.includes('PAPER') && r.correct===false) failStreak++;
+        else break;
+      }
+      if(failStreak>=3) warnings.push(`Consecutive failed calls (${failStreak})`);
+    }catch(e){}
+
+    // Color-coded warnings
+    const sev=w=>{
+      if(/spike|jump|near-strike|late-window|consecutive|divergence/i.test(w)) return '#ff6b6b';
+      if(/quiet|spread|momentum|vol regime|path exhaustion|event/i.test(w)) return '#ffa94d';
+      return '#f3eadc';
+    };
+    $('warnings').innerHTML=warnings.length
+      ? warnings.map(w=>`<div style="color:${sev(w)}">• ${w}</div>`).join('')
+      : 'No active warnings';
+
+    // Simple grade (A/B/C/D) based on confidence + clean conditions
+    let grade='D';
+    const clean=warnings.length<=1 && slopeAgree && failStreak<2;
+    if(p>=0.78 && clean) grade='A';
+    else if(p>=0.70 && warnings.length<=2 && slopeAgree && failStreak<3) grade='B';
+    else if(p>=0.64 && warnings.length<=4) grade='C';
+    if(S.regime==='quiet' && p>0.70) grade='C'; // quiet-zone bleed caps grade
+    if(failStreak>=3) grade='D';
+    $('signaled').textContent=(hasCall ? `Paper signal: ${dir}.` : 'Reading the market.') + (hasCall ? ` · Confidence tier ${grade} (not evidence grade)` : '');
+
+    // Session scoreboard from paper log
+    try{
+      const rows=JSON.parse(localStorage.getItem('prophetLog')||'[]');
+      const marked=rows.filter(r=>r.correct!==undefined);
+      const wins=marked.filter(r=>r.correct===true).length;
+      const wr=marked.length?(wins/marked.length*100).toFixed(0):'—';
+      $('scoreboard').textContent=marked.length
+        ? `${marked.length} graded · ${wins}W–${marked.length-wins}L · ${wr}% · ${rows.length} total logged`
+        : (rows.length?`${rows.length} auto-logged (none graded yet)`:'No calls logged yet');
+
+      // Breakdown
+      if(marked.length>=3){
+        const byGrade={}, byRegime={};
+        let early=0, earlyW=0, late=0, lateW=0;
+        marked.forEach(r=>{
+          const g=r.grade||'—';
+          byGrade[g]=byGrade[g]||{w:0,n:0};
+          byGrade[g].n++; if(r.correct) byGrade[g].w++;
+          const reg=r.regime||'normal';
+          byRegime[reg]=byRegime[reg]||{w:0,n:0};
+          byRegime[reg].n++; if(r.correct) byRegime[reg].w++;
+          // rough time-left proxy from stored data if available
+          if(r.mins!=null){
+            if(r.mins<5){ late++; if(r.correct) lateW++; }
+            else { early++; if(r.correct) earlyW++; }
+          }
+        });
+        let bd='';
+        for(const g of ['A','B','C','D']){
+          if(byGrade[g]) bd+=`Grade ${g}: ${byGrade[g].w}/${byGrade[g].n} (${(byGrade[g].w/byGrade[g].n*100).toFixed(0)}%) · `;
+        }
+        for(const reg of Object.keys(byRegime)){
+          bd+=`${reg}: ${byRegime[reg].w}/${byRegime[reg].n} · `;
+        }
+        if(early+late>0) bd+=`Early: ${earlyW}/${early} · Late: ${lateW}/${late}`;
+        $('breakdown').textContent=bd.replace(/ · $/,'') || 'Not enough graded calls';
+
+        // Real-time analytics
+        const recent10=marked.slice(0,10);
+        const rWins=recent10.filter(r=>r.correct).length;
+        const rWr=recent10.length?(rWins/recent10.length*100).toFixed(0):'—';
+        const avgP=marked.reduce((s,r)=>s+(r.p||0.5),0)/marked.length;
+        const highConf=marked.filter(r=>r.p>=0.75);
+        const hcWr=highConf.length?(highConf.filter(r=>r.correct).length/highConf.length*100).toFixed(0):'—';
+        $('analytics').textContent=`Last 10: ${rWr}% · Avg p ${(avgP*100).toFixed(0)}% · High-conf (≥75%): ${hcWr}% (${highConf.length})`;
+      }else{
+        $('breakdown').textContent=marked.length?'Grade a few more calls for breakdown':'';
+        $('analytics').textContent='';
+      }
+    }catch(e){ $('scoreboard').textContent='—'; $('breakdown').textContent=''; }
+
+    // Explicit action oracle states
+    let action, actionClass;
+    if(lockMode){
+      action='NO NEW ENTRY';
+      actionClass='notrade';
+    }else if(paper){
+      action='HOLD '+dir;
+      actionClass='paper';
+    }else if(!slopeAgree || flip>0.38 || abstain){
+      action='WAIT – No clean edge';
+      actionClass='notrade';
+    }else{
+      action='NO TRADE';
+      actionClass='notrade';
+    }
+    const distAbs=Math.abs(S.spot-target);
+    const distPct=((S.spot/target-1)*100);
+
+    // Dynamic close-call / narrative
+    let narrative;
+    if(lockMode){
+      narrative=`Late window — ${dir} leads with ${secsLeft.toFixed(0)}s left, but the outcome is not certain. No new entries at this price/time.`;
+    }else if(p>=0.75 && mins<8){
+      narrative=`${dir} is a close call. BTC is ${fmt$(distAbs)} ${S.spot>=target?'above':'below'} the strike with under ${Math.ceil(mins)} minutes left.`;
+    }else if(flip>0.4){
+      narrative=`No clean edge. Flip risk ${pct(flip)}. Both sides still in play.`;
+    }else if(mins<3){
+      narrative=`Final stretch. ${dir} leads at ${pct(p)} with ${mins.toFixed(1)} min remaining.`;
+    }else{
+      narrative=`${dir} leads. BTC is ${fmt$(distAbs)} ${S.spot>=target?'clear of':'below'} the strike. ${mins.toFixed(0)} minutes left.`;
+    }
+    $('closeCall').textContent=narrative;
+    if(proj4 && proj6 && proj8){
+      $('momentum').textContent=`Momentum zone · +4m ${fmt$(proj4)} · +6m ${fmt$(proj6)} · +8m ${fmt$(proj8)}`;
+    }else{
+      $('momentum').textContent='Momentum zone · waiting for slope data';
+    }
+
+    // Buyer / seller bar
+    if(S.flow && (S.flow.buy+S.flow.sell)>0){
+      const tot=S.flow.buy+S.flow.sell;
+      const buyPct=(S.flow.buy/tot*100);
+      $('flowBuy').style.width=buyPct+'%';
+      $('flowSell').style.width=(100-buyPct)+'%';
+      let txt=`Coinbase ${buyPct.toFixed(0)}% buy / ${(100-buyPct).toFixed(0)}% sell`;
+      if(S.binanceFlow){
+        const bTot=S.binanceFlow.buy+S.binanceFlow.sell;
+        const bPct=S.binanceFlow.buy/bTot*100;
+        txt+=` · Binance ${bPct.toFixed(0)}% buy`;
+      }else{
+        txt+=' · Binance unavailable';
+      }
+      $('flowText').textContent=txt;
+    }
+    $('call').className='read '+(up?'up':'down');
+    $('gUp').textContent=pct(pUp);
+    $('gDn').textContent=pct(1-pUp);
+    $('flipG').textContent=pct(flip);
+    $('decision').textContent=action;
+    $('decision').className='decision '+actionClass;
+    $('reason').textContent=lockMode?'Late window: no new entry; outcome is not certain.':
+      (paper?'All gates pass. Hypothetical only.':
+      (!slopeAgree?'Slopes disagree. ':'')+(abstain?'Abstain zone. ':'')+'Failed: '+gates.filter(g=>!g[1]).map(g=>g[0]).join(', ')+'.');
+    $('flip').textContent=pct(flip);
+    $('askmax').textContent=`${cents(a)} / ${cents(maxP)}`;
+    $('ev').textContent=ev==null?'—':`${ev>=0?'+':''}${(ev*100).toFixed(2)}¢ (need ${(edgeReq*100).toFixed(1)}¢)`;
+    $('dist').textContent=distPct.toFixed(3)+'%';
+    const bucket=nearW>0.6?'near':nearW<0.3?'far':'mid';
+    const volLabel=useHist?'Hist':'Blended';
+    const slopeNote=S.closes?` · slopes ${agree}/3`:'';
+    const spreadNote=spread!=null?` · spr ${(spread*100).toFixed(1)}¢`:'';
+    $('activeVol').textContent=`Using ${volLabel} vol ${(sigma*100).toFixed(3)}%/min · ${bucket} · ${S.regime||'normal'}${S.jump?' · jump':''}${S.eventMode?' · EVENT:'+S.eventName:''}${blendNote}${lockMode?' · LATE WINDOW':''}${slopeNote}${spreadNote}`;
+    $('watch').textContent=`Spot ${S.spot>=target?'above':'below'} target by ${fmt$(distAbs)} with ${mins.toFixed(1)} min left. Moneyness: ${bucket}. Regime: ${S.regime||'normal'}.`;
+
+    // Late-window strength (display only; never a lock)
+    const lockScore=Math.min(1, Math.max(0, (p-0.55)/0.3 * (1-Math.min(mins,10)/12)));
+    const locked=lockScore>0.7;
+    $('lockDot').className='lock-dot'+(locked?' on':'');
+    $('lockStatus').textContent=locked?'Strong late-window lead':'Late-window strength';
+    $('lockBar').style.width=(lockScore*100)+'%';
+    $('lockNote').textContent=locked
+      ?`Model estimate ${pct(p)} with ${mins.toFixed(1)} min left. Strong lead, not a certainty.`
+      :`Strength ${Math.round(lockScore*100)}% by confidence/time only. Flip risk is still ${pct(flip)}.`;
+
+    // Track the actual leading-side Kalshi ask (not model probability)
+    if(p!=null){
+      if(a!=null) S.contractHist.push(a);
+      if(S.contractHist.length>60) S.contractHist.shift();
+      drawContract();
+    }
+
+    S.current={ticker:m.ticker,call:up?'UP':'DOWN',p,ask:a,decision:paper?'PAPER TRADE':'NO TRADE',t:new Date().toISOString(),grade,regime:S.regime,mins};
+
+    // Log one first-minute snapshot per window when the page is open then; never backfill a missed window
+    if(m.ticker && mins<=14.2 && mins>=13.0 && S.lastLoggedTicker!==m.ticker){
+      const rows=JSON.parse(localStorage.getItem('prophetLog')||'[]');
+      rows.unshift(S.current);
+      localStorage.setItem('prophetLog',JSON.stringify(rows.slice(0,100)));
+      S.lastLoggedTicker=m.ticker;
+      drawLog();
+      if(soundOn){
+        try{ const a=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='); a.play(); }catch(e){}
+      }
+    }
+  }
+}
+function drawLog(){
+  const rows=JSON.parse(localStorage.getItem('prophetLog')||'[]');
+  $('log').innerHTML='<tr><th>Time</th><th>Ticker</th><th>Call</th><th>Prob</th><th>Ask</th><th>Decision</th><th>Result</th></tr>'+
+    rows.map(r=>{
+      const res=r.correct===true?'✓':r.correct===false?'✗':'—';
+      return `<tr><td>${new Date(r.t).toLocaleTimeString()}</td><td>${r.ticker}</td><td>${r.call}</td><td>${pct(r.p)}</td><td>${cents(r.ask)}</td><td>${r.decision}</td><td>${res}</td></tr>`;
+    }).join('');
+  drawEquity();
+}
+function drawEquity(){
+  const canvas=$('equityCurve');
+  if(!canvas) return;
+  const ctx=canvas.getContext('2d');
+  const rows=JSON.parse(localStorage.getItem('prophetLog')||'[]').filter(r=>r.correct!==undefined).slice().reverse();
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(rows.length<2) return;
+  let eq=0, pts=[];
+  rows.forEach(r=>{ eq += r.correct?1:-1; pts.push(eq); });
+  const max=Math.max(...pts.map(Math.abs),1);
+  ctx.strokeStyle='#b9a0e8';
+  ctx.beginPath();
+  pts.forEach((v,i)=>{
+    const x=i/(pts.length-1)*canvas.width;
+    const y=canvas.height/2 - (v/max)* (canvas.height/2-2);
+    i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+  });
+  ctx.stroke();
+}
+
+// Theme & sound
+let dark=true, soundOn=false;
+$('themeBtn').onclick=()=>{
+  dark=!dark;
+  document.body.style.background=dark?'#07040f':'#f5f0e8';
+  document.body.style.color=dark?'#f3eadc':'#1a1028';
+};
+$('soundBtn').onclick=()=>{
+  soundOn=!soundOn;
+  $('soundBtn').textContent='Sound: '+(soundOn?'on':'off');
+};
+
+// Auto-grade prompt (simple confirm after window would be ideal; here we expose the buttons more clearly)
+function maybePromptGrade(){
+  const rows=JSON.parse(localStorage.getItem('prophetLog')||'[]');
+  if(rows[0] && rows[0].correct===undefined && hasCall===false){
+    // soft reminder already handled by existing buttons
+  }
+}
+$('logBtn').onclick=()=>{if(!S.current)return;
+  const rows=JSON.parse(localStorage.getItem('prophetLog')||'[]');rows.unshift(S.current);
+  localStorage.setItem('prophetLog',JSON.stringify(rows.slice(0,50)));drawLog();};
+
+function markLast(correct){
+  const rows=JSON.parse(localStorage.getItem('prophetLog')||'[]');
+  if(!rows.length) return;
+  rows[0].correct=correct;
+  localStorage.setItem('prophetLog',JSON.stringify(rows));
+  drawLog();
+  render();
+}
+$('exportCsv').onclick=()=>{
+  const rows=JSON.parse(localStorage.getItem('prophetLog')||'[]');
+  if(!rows.length) return alert('No calls to export');
+  const headers=['time','ticker','call','prob','ask','decision','grade','regime','mins','correct'];
+  const csv=[headers.join(',')].concat(rows.map(r=>[
+    r.t,r.ticker,r.call,r.p,r.ask,r.decision,r.grade||'',r.regime||'',r.mins||'',r.correct===undefined?'':r.correct
+  ].join(','))).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='prophet-log.csv';
+  a.click();
+};
+
+$('resetLog').onclick=()=>{
+  if(confirm('Clear all logged calls?')){
+    localStorage.removeItem('prophetLog');
+    S.lastLoggedTicker=null;
+    drawLog();
+    render();
+  }
+};
+
+const maxDailyInput=$('maxDaily');
+const savedMax=localStorage.getItem('prophetMaxDaily');
+if(savedMax) maxDailyInput.value=savedMax;
+maxDailyInput.onchange=()=>{
+  localStorage.setItem('prophetMaxDaily',maxDailyInput.value);
+};
+drawLog();pollSpot();pollMarket();pollFlow();pollCandles();
+setInterval(pollSpot,1000);
+setInterval(render,1000);
+setInterval(pollMarket,5000);
+setInterval(pollFlow,10000);
+setInterval(pollCandles,60000);
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
+</body>
+</html>
