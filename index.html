@@ -436,7 +436,7 @@ async function pollCandles(){
 }
 async function pollMarket(){
   try{
-    const d=await jget('https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=KXBTC15M&status=open&limit=5');
+    const d=await jget('https://prophet-kalshi-proxy.marquezmcd1.workers.dev/markets');
     const now=Date.now();
     const ms=(d.markets||[]).filter(m=>new Date(m.close_time)>now)
       .sort((a,b)=>new Date(a.close_time)-new Date(b.close_time));

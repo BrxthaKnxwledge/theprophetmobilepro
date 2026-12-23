@@ -19,7 +19,7 @@ lives at the-prophet.streamlit.app; this site is the Space-style version.
 
 ## Data
 - Coinbase public ticker/trades/candles (1s spot ticker).
-- Kalshi public markets API (`KXBTC15M`, target + Yes/No asks, polled every 5s).
+- Kalshi public markets via the prophet-kalshi-proxy Cloudflare Worker (`KXBTC15M`, target + Yes/No asks, polled every 5s; proxy forwards only that public GET, CORS locked to the GitHub Pages origin).
 - If Kalshi blocks your browser origin (CORS) or rate-limits (429), the page labels
   market data stale/unavailable instead of inventing numbers. Fix if needed: put a
   tiny proxy in front (e.g. a Cloudflare Worker that forwards the Kalshi GET and adds
