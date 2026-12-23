@@ -490,9 +490,11 @@ function render(){
   $('left').textContent=mm+':'+ss;
   const mAge=Math.round((now-S.mktT)/1000);
   $('status').innerHTML=mAge>30?`<span class="stale">Market data stale ${mAge}s</span>`:'Live · paper only';
-  if(target&&!isNaN(target)){
-    if(targetLine) candleSeries.removePriceLine(targetLine);
-    targetLine=candleSeries.createPriceLine({price:target,color:'#a855f7',lineWidth:1,lineStyle:2,title:'Target'});
+  if(target&&!isNaN(target)&&typeof candleSeries!=='undefined'&&candleSeries){
+    try{
+      if(targetLine) candleSeries.removePriceLine(targetLine);
+      targetLine=candleSeries.createPriceLine({price:target,color:'#a855f7',lineWidth:1,lineStyle:2,title:'Target'});
+    }catch(e){}
   }
   if(S.spot&&target){
     const useHist=S.volMode==='hist'&&S.volHist;
