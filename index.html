@@ -640,6 +640,7 @@ function render(){
     ];
     const paper=gates.every(g=>g[1]) && !lockMode;
     const dir=up?'UP':'DOWN';
+    const absDist=Math.abs(Math.log(S.spot/target));
     const nearStrikeForce=absDist < 0.5*sigma*Math.sqrt(Math.max(mins,0.5)) && mins<4;
     const lateFade=secsLeft<90 && p<0.75;
     // Max daily signals soft cap
@@ -671,7 +672,6 @@ function render(){
     if(spread!=null && spread>=0.08) warnings.push('Wide spread');
     if(spread!=null && spread>0.06) warnings.push('Spread expansion');
     if(mins<3) warnings.push('Final stretch — low time left');
-    const absDist=Math.abs(Math.log(S.spot/target));
     if(absDist < 0.6*sigma*Math.sqrt(Math.max(mins,0.5))) warnings.push('Close to strike');
 
     // New tiers
