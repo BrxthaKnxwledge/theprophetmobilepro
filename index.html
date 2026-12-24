@@ -42,6 +42,16 @@ h1{font-size:21px;margin:2px 0;letter-spacing:.2px}h2{font-size:15px;margin:0 0 
 .toggle{display:flex;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:999px;padding:3px;margin:10px 0 2px}
 .toggle button{flex:1;border:0;background:transparent;color:var(--mut);padding:8px;border-radius:999px;font-size:13px;font-weight:700}
 .liveDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 10px var(--good);margin-right:5px;animation:pulse 1.6s infinite}.liveDot.stale{background:var(--warn);box-shadow:0 0 10px var(--warn)}.liveDot.wait{background:var(--mut);box-shadow:none;animation:none}@keyframes pulse{50%{opacity:.35}}
+.dual{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.dualCard{border:1px solid var(--line);border-radius:16px;padding:10px;background:rgba(0,0,0,.26);min-width:0}
+.dualCard.lead{border-color:rgba(216,180,254,.75);box-shadow:0 0 0 1px rgba(168,85,247,.35),0 10px 26px rgba(0,0,0,.35)}
+.dualCard .lab{font-size:10px;letter-spacing:1.1px;color:var(--mut);text-transform:uppercase}
+.dualCard .val{font-size:22px;font-weight:850;margin:2px 0}.dualCard .note{font-size:11px;color:var(--mut);line-height:1.4}
+.priceRow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.priceCell{border:1px solid var(--line);border-radius:12px;padding:7px 4px;text-align:center;background:rgba(0,0,0,.28);min-width:0}
+.priceCell .lab{font-size:9px;letter-spacing:1px;color:var(--mut);text-transform:uppercase}.priceCell b{display:block;font-size:15px;margin-top:2px;white-space:nowrap}
+.gradedBadge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.8px;border-radius:999px;padding:3px 9px;border:1px solid var(--line);vertical-align:middle}
+.gradedBadge.paper{color:var(--good);border-color:rgba(74,222,128,.6)}.gradedBadge.notrade{color:var(--warn);border-color:rgba(251,191,36,.6)}
 .waitbox{background:rgba(168,85,247,.12);border:1px dashed rgba(192,132,252,.55);border-radius:14px;padding:10px;margin:10px 0}
 .toggle button.on{background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;box-shadow:0 6px 20px rgba(168,85,247,.4)}
 nav{position:fixed;left:10px;right:10px;bottom:10px;background:rgba(13,6,32,.78);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:20px;display:flex;z-index:10;box-shadow:0 18px 44px rgba(0,0,0,.5)}
@@ -84,6 +94,18 @@ body.condensed .heroCall{font-size:clamp(34px,10vw,48px)}body.condensed .card{ma
    <div class="mini"><div class="lab">Now</div><div class="val" id="cardNow">—</div><div class="note" id="cardNowNote">live frozen-model read</div></div>
    <div class="mini"><div class="lab">Decision</div><div class="val" id="cardDecision">—</div><div class="note" id="cardDecisionNote">right price or no trade</div></div>
   </div>
+  <div class="dual" aria-label="Dual market cards">
+   <div class="dualCard" id="dualUp"><div class="lab">Market A · UP / Yes</div><div class="val good" id="dualUpProb">—</div><div class="note" id="dualUpNote">ask — · fair —</div></div>
+   <div class="dualCard" id="dualDown"><div class="lab">Market B · DOWN / No</div><div class="val bad" id="dualDownProb">—</div><div class="note" id="dualDownNote">ask — · fair —</div></div>
+  </div>
+  <div class="sub">PRICE COMPARISON · leading side · display-only, zero model weight</div>
+  <div class="priceRow">
+   <div class="priceCell"><span class="lab">Ask</span><b id="pcAsk">—</b></div>
+   <div class="priceCell"><span class="lab">Fair</span><b id="pcFair">—</b></div>
+   <div class="priceCell"><span class="lab">Max</span><b id="pcMax">—</b></div>
+   <div class="priceCell"><span class="lab">EV</span><b id="pcEv">—</b></div>
+  </div>
+  <div class="small"><span class="gradedBadge notrade" id="gradedBadge">GRADED · WAITING</span> <span class="mut">The badge is the graded decision: PAPER TRADE only when every gate passes, otherwise NO TRADE.</span></div>
   <div class="row"><span>Grade (evidence quality)</span><b id="grade">—</b></div>
   <div class="row"><span>Flip risk (minority prob)</span><b id="flip">—</b></div>
   <div class="row"><span>Buyers vs sellers <span class="tag">display-only flow</span></span><b id="flow">—</b></div>
@@ -1112,6 +1134,22 @@ function renderV2(r,market,mins,stale,ctx,flow){
    ?'● Minute '+cp+' — <b>'+cps[cp].call+' '+cps[cp].conf.toFixed(1)+'%</b> (UP '+cps[cp].up.toFixed(1)+'%)'
    :'○ Minute '+cp+' — '+(elapsed>=cp+1?'missed (app not open)':'pending')).join('<br>')
    +'<br><span class="mut">Checkpoints are not independent samples.</span>';
+ // ZERO-inspired display only: dual cards + multi-price row + graded badge (zero model weight)
+ const fairC=p.confidence_pct, maxC=jobs.max_entry_cents, evC=jobs.ev_at_ask_cents;
+ $('dualUpProb').textContent='UP '+p.up_pct.toFixed(1)+'%';
+ $('dualDownProb').textContent='DOWN '+p.down_pct.toFixed(1)+'%';
+ $('dualUpNote').textContent='ask '+(market.yes_ask*100).toFixed(1)+'¢ · fair '+p.up_pct.toFixed(1)+'¢'+(side==='UP'?' · leading side':'');
+ $('dualDownNote').textContent='ask '+(market.no_ask*100).toFixed(1)+'¢ · fair '+p.down_pct.toFixed(1)+'¢'+(side==='DOWN'?' · leading side':'');
+ $('dualUp').classList.toggle('lead',side==='UP');$('dualDown').classList.toggle('lead',side==='DOWN');
+ $('pcAsk').textContent=(ask*100).toFixed(1)+'¢';
+ $('pcFair').textContent=fairC.toFixed(1)+'¢';
+ $('pcMax').textContent=maxC==null?'—':maxC.toFixed(1)+'¢';
+ $('pcEv').textContent=evC==null?'—':(evC>=0?'+':'')+evC.toFixed(1)+'¢';
+ $('pcAsk').style.color=(maxC!=null&&ask*100>maxC)?'var(--warn)':'var(--good)';
+ $('pcEv').style.color=(evC!=null&&evC>=0)?'var(--good)':'var(--bad)';
+ const gb=$('gradedBadge');
+ gb.textContent='GRADED · '+jobs.final_recommendation+' · Grade '+r.signal_strength.grade;
+ gb.className='gradedBadge '+(jobs.final_recommendation.startsWith('PAPER')?'paper':'notrade');
  if(askHistTicker!==S.mkt.ticker){askHist.length=0;askHistTicker=S.mkt.ticker;}
  if(Date.now()-lastAskPush>4000&&ask>0){askHist.push({t:Date.now(),ask:ask*100,side});lastAskPush=Date.now();if(askHist.length>240)askHist.shift();}
  const cv=$('contractChart');if(cv){const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);
