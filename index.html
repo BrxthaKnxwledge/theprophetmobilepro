@@ -61,6 +61,15 @@ button.act{background:rgba(0,0,0,.3);color:var(--txt);border:1px solid var(--acc
 canvas{width:100%;height:180px;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px}.spark{height:56px}.contract{height:130px}
 .grey{opacity:.45;filter:grayscale(.6)}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:4px 2px;border-bottom:1px solid var(--line);text-align:left}
 .check{font-size:13px;line-height:1.65}.quiet{font-size:26px;font-weight:850}
+.liveStrip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.liveCell{border:1px solid var(--line);border-radius:12px;padding:7px 4px;text-align:center;background:rgba(0,0,0,.28);min-width:0}
+.liveCell .lab{font-size:9px;letter-spacing:1px;color:var(--mut);text-transform:uppercase}.liveCell b{display:block;font-size:15px;margin-top:2px;white-space:nowrap}
+.liveCell .note{font-size:10px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.winBar{height:8px;background:rgba(0,0,0,.35);border-radius:999px;overflow:hidden;border:1px solid var(--line);margin:4px 0 2px}
+.winBar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#7c3aed,#d8b4fe);transition:width 1s linear}
+.callRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.wlBadge{font-size:10px;font-weight:850;letter-spacing:.8px;border-radius:999px;padding:2px 8px;border:1px solid var(--line);white-space:nowrap}
+.wlBadge.win{color:var(--good);border-color:rgba(74,222,128,.6)}.wlBadge.loss{color:var(--bad);border-color:rgba(251,113,133,.6)}.wlBadge.pend{color:var(--warn);border-color:rgba(251,191,36,.6)}
 body.condensed .fullOnly{display:none!important}
 body.condensed .heroCall{font-size:clamp(34px,10vw,48px)}body.condensed .card{margin:8px 0;padding:12px}
 @media(min-width:700px){.cols{display:grid;grid-template-columns:1.55fr 1fr;gap:10px;align-items:start}.cols .card{margin:5px 0}}
@@ -81,6 +90,14 @@ body.condensed .heroCall{font-size:clamp(34px,10vw,48px)}body.condensed .card{ma
  <div class="card glass" id="quickCard">
   <div class="sub">QUICK CALL · <span id="autoLive"><span class="liveDot wait"></span>auto · waiting</span> · Prophet 1.4.1 frozen live · <span id="windowLabel">window not loaded yet</span> · <span id="leftLabel">—</span> left · paper only</div>
   <div class="sub" id="lastPrint">Last print: waiting on the next print — no feed has landed yet.</div>
+  <div class="liveStrip" aria-label="Live window panel">
+   <div class="liveCell"><span class="lab">Time left</span><b id="stripLeft">—</b><div class="note" id="stripWindow">window —</div></div>
+   <div class="liveCell"><span class="lab">BTC est.</span><b id="stripSpot">—</b><div class="note">BRTI approx</div></div>
+   <div class="liveCell"><span class="lab">Target</span><b id="stripTarget">—</b><div class="note">floor_strike</div></div>
+   <div class="liveCell"><span class="lab">Distance</span><b id="stripDist">—</b><div class="note" id="stripDistNote">vs target</div></div>
+  </div>
+  <div class="winBar" aria-label="Window progress"><i id="windowProgress"></i></div>
+  <div class="row small mut"><span id="progressElapsed">window progress —</span><span id="progressLeft">— remaining</span></div>
   <div class="waitbox small" id="waitingState"><b>Waiting on the next print.</b> Kalshi window + spot have not loaded yet, so there is no call to show. Dashes below mean “not in yet,” never a guess. This updates automatically when the feeds land.</div>
   <div class="heroCall" id="heroCall">Waiting on the next print.</div>
   <div class="read" id="readSentence">Waiting for Kalshi + spot before reading this window.</div>
@@ -193,6 +210,10 @@ body.condensed .heroCall{font-size:clamp(34px,10vw,48px)}body.condensed .card{ma
   <div class="row"><span>Checkpoint-calibration candidate</span><b id="gateCal">REJECTED at 150 windows · closed</b></div>
   <div class="small" id="gateLine">A shadow has to beat the frozen Brier on identical windows before it can move the call — none has.</div>
   <div class="small mut">Shadow books test price discipline on paper; they do not move probabilities, gates, or the call. Beating the bar would only open a discussion — promotion still needs the evidence gate and owner approval. No shadow is promoted, and the rejected calibration candidate stays closed: no rescue, modify, or promote.</div>
+ </div>
+ <div class="card glass"><h2>Recent calls <span class="tag">this device · while open</span></h2>
+  <div id="recentCalls" class="small">No windows opened on this device yet — calls appear here while the app is open. Missed = missed, no backfill.</div>
+  <div class="small mut" id="recentCallsNote">WIN/LOSS here is your manual grading on this device, not official settlement. Backend ledger is source of truth.</div>
  </div>
  <div class="card glass"><h2>Session scoreboard <span class="tag">this device · manual grading</span></h2>
   <div id="sessionScore" class="small">No session windows yet.</div>
@@ -1044,6 +1065,8 @@ function renderSnapshot(){
  $('recEvidence').textContent=r.evidence_windows+' graded windows';
  $('recBrier').textContent=(r.brier??'—')+' / '+(r.ece??'—');
  $('recPrev').textContent=r.previous_window||'—';
+ const rcn=$('recentCallsNote');
+ if(rcn)rcn.textContent='WIN/LOSS here is your manual grading on this device, not official settlement. Backend ledger is source of truth. Snapshot previous settled window (as of '+new Date(s.generated_at).toLocaleString()+(ageMin>30?', STALE — not live':'')+'): '+(r.previous_window||'—')+'.';
  const b=s.five_dollar_book||{};
  $('book5').textContent=b.wins+'W–'+b.losses+'L · '+(b.pnl_usd>=0?'+':'')+'$'+Number(b.pnl_usd).toFixed(2)+' · ROI '+b.roi_on_spent_pct+'% · '+b.pending_trades+' pending';
  const d=s.disciplined_book||{};
@@ -1071,6 +1094,13 @@ function renderSession(){
  S.session.forEach(s=>{if(s.result){graded++;if(s.result===s.call)right++;}});
  $('sessionScore').textContent=S.session.length+' opened windows · '+graded+' manually graded · '+
   (graded?right+'/'+graded+' right ('+(right/graded*100).toFixed(0)+'%)':'none graded yet');
+ const rc=$('recentCalls');
+ if(rc){rc.innerHTML=S.session.length?S.session.slice(-8).reverse().map(s=>{
+   const badge=!s.result?'<span class="wlBadge pend">PENDING</span>'
+    :(s.result===s.call?'<span class="wlBadge win">WIN</span>':'<span class="wlBadge loss">LOSS</span>');
+   return '<div class="callRow"><span><b>'+s.call+' '+Number(s.conf).toFixed(1)+'%</b> · '+s.window+
+    ' · '+s.decision+' · grade '+s.grade+(s.result?' · settled '+s.result:'')+'</span>'+badge+'</div>';}).join('')
+  :'No windows opened on this device yet — calls appear here while the app is open. Missed = missed, no backfill.';}
  $('sessionLog').innerHTML=S.session.slice(-12).reverse().map((s,i)=>{
   const idx=S.session.length-1-i;
   return s.window+' '+s.call+' '+Number(s.conf).toFixed(1)+'% · '+s.decision+' · grade '+s.grade+
@@ -1118,7 +1148,20 @@ function renderV2(r,market,mins,stale,ctx,flow){
  $('ringTime').textContent=Math.floor(mins)+':'+String(Math.floor((mins%1)*60)).padStart(2,'0');
  $('railDistance').textContent=(dist>=0?'+':'−')+fmt$(absDist);
  $('railDistance').style.color=dist>=0?'var(--good)':'var(--bad)';
- $('railTarget').textContent='estimate '+fmt$(S.spot)+' vs target '+fmt$(market.target)+' (BRTI approx)';
+ $('railTarget').textContent=fmt$(absDist)+' '+(dist>=0?'above':'below')+' target · estimate '+fmt$(S.spot)+' vs target '+fmt$(market.target)+' (BRTI approx)';
+ // FLAYR-inspired live panel (display-only, zero model weight): countdown, target vs live, distance, progress
+ const mmss=Math.floor(mins)+':'+String(Math.floor((mins%1)*60)).padStart(2,'0');
+ $('stripLeft').textContent=mmss;
+ $('stripWindow').textContent=$('windowLabel').textContent;
+ $('stripSpot').textContent=fmt$(S.spot);
+ $('stripTarget').textContent=fmt$(market.target);
+ $('stripDist').textContent=(dist>=0?'+':'−')+fmt$(absDist);
+ $('stripDist').style.color=dist>=0?'var(--good)':'var(--bad)';
+ $('stripDistNote').textContent=(dist>=0?'above':'below')+' target';
+ const elapsedMin=Math.max(0,Math.min(15,15-mins));
+ $('windowProgress').style.width=(elapsedMin/15*100).toFixed(1)+'%';
+ $('progressElapsed').textContent='minute '+elapsedMin.toFixed(1)+' of 15';
+ $('progressLeft').textContent=mmss+' remaining';
  $('centUp').textContent=(market.yes_ask*100).toFixed(1)+'¢';$('centDown').textContent=(market.no_ask*100).toFixed(1)+'¢';
  $('rrMax').textContent=jobs.max_entry_cents==null?'—':jobs.max_entry_cents.toFixed(1)+'¢'+(ask*100>jobs.max_entry_cents?' — ask above it, do not pay':'');
  $('rrEv').textContent=jobs.ev_at_ask_cents==null?'—':(jobs.ev_at_ask_cents>=0?'+':'')+jobs.ev_at_ask_cents.toFixed(1)+'¢ per contract';
