@@ -134,6 +134,7 @@
     var mins = num(left);
     set('mlFinalNote', mins != null && mins < 3 ?
       'Final minutes — leads can still flip. ' + left + ' left.' : '');
+    if (window.ProphetLiveTape) return; // live-tape.js owns More tape summary
     var tape = text('tape');
     var buy = tape.match(/Buy\s+([\d.]+)\s*BTC/), sell = tape.match(/Sell\s+([\d.]+)\s*BTC/);
     if (buy && sell) {

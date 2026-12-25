@@ -240,6 +240,13 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
 .mlChip.missed{color:var(--warn);border-color:rgba(246,196,83,.6)}
 .d-more .card{padding:15px}
 .d-more h2{font-size:19px;letter-spacing:.09em;text-transform:uppercase}
+/* Live Tape Space-video features 2026-12-25 */
+.ltPills{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ltPill{padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--mut);font-weight:800;font-size:12px}.ltPill.on{background:var(--acc);color:#fff}
+.ltGroup{margin:10px 0}.ltGroupHead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.ltBadge{font-size:11px;font-weight:800;letter-spacing:.04em;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(124,58,237,.25);color:#e9d5ff;white-space:nowrap}
+.ltRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 8px;border-radius:8px;margin:3px 0;font-size:13px;min-width:0}
+.ltRow.ltBuy{background:rgba(46,230,168,.10);color:#a7f3d0}.ltRow.ltSell{background:rgba(255,125,143,.10);color:#fecdd3}
+.ltSide{font-weight:900;white-space:nowrap}.ltBuy .ltSide{color:var(--up)}.ltSell .ltSide{color:var(--down)}
 </style></head><body data-mode="quick">
 <header>
 <div class="headRow"><div class="headMark"><img src="ball.png" alt="The Prophet crystal ball"></div>
@@ -388,8 +395,12 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
  <div class="card liveOnly"><div class="mlHead"><h2>✦ Live Tape · buyers &amp; sellers</h2><span class="tag">display-only · zero weight</span></div>
   <div class="small" id="mlTapeSummary">Tape loading…</div>
   <div class="mlTapeBar"><i class="buy" id="mlTapeBuy" style="width:50%"></i><i class="sell" id="mlTapeSell"></i></div>
-  <div id="tape" class="small">—</div>
-  <div class="small mut">Our own aggregate of public feeds (Coinbase/Kraken/Bitstamp/Gemini/Binance US) — not aggr.trade, not a prediction. A big print is context, watching is not acting. Zero model weight.</div></div>
+  <div class="small" id="mlTapeBig">Biggest print: collecting…</div>
+  <div class="small mut" id="mlTapeFresh">Freshness: waiting…</div>
+  <div class="ltPills" aria-label="Minimum print size"><button class="ltPill" data-min="2000">$2K</button><button class="ltPill" data-min="5000">$5K</button><button class="ltPill" data-min="10000">$10K</button><button class="ltPill" data-min="25000">$25K</button><button class="ltPill" data-min="50000">$50K</button><button class="ltPill" data-min="100000">$100K</button></div>
+  <div id="mlTapeRows"></div>
+  <div id="tape" class="small mut">—</div>
+  <div class="small mut">Aggregate of public feeds: Coinbase/Kraken/Bitstamp/Gemini/Binance US spot + OKX/Deribit perps — display-only, zero model weight, not a prediction. A big print is context, watching is not acting.</div></div>
  <div class="card liveOnly"><h2>2 · Risk &amp; 3 · Market</h2>
   <div class="mlTiles3">
    <div class="tile"><div class="lab">SPOT · LIVE</div><div class="val" id="mlRiskSpot">—</div><div class="note">BRTI approx, not official</div></div>
@@ -502,6 +513,14 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
   <div class="small" id="chartRead">—</div>
   <div class="small mut">MACD signal = EMA9 of device-sampled MACD (display smoothing). EMA and MACD are the same witness (r=0.979), not independent evidence. History is sampled while the app is open — never backfilled.</div>
   <canvas id="chart" width="700" height="360" style="display:none" aria-hidden="true"></canvas></div>
+ <div class="card liveOnly" id="ltCard"><div class="mlHead"><h2>✦ Live Tape · buyers &amp; sellers</h2><span class="tag">display-only · zero weight</span></div>
+  <div class="small" id="ltSummary">Tape loading…</div>
+  <div class="mlTapeBar"><i class="buy" id="ltBuyBar" style="width:50%"></i><i class="sell"></i></div>
+  <div class="small" id="ltBig">Biggest print: collecting…</div>
+  <div class="small mut" id="ltFresh">Freshness: waiting…</div>
+  <div class="ltPills" aria-label="Minimum print size"><button class="ltPill" data-min="2000">$2K</button><button class="ltPill" data-min="5000">$5K</button><button class="ltPill" data-min="10000">$10K</button><button class="ltPill" data-min="25000">$25K</button><button class="ltPill" data-min="50000">$50K</button><button class="ltPill" data-min="100000">$100K</button></div>
+  <div id="ltGroups"></div>
+  <div class="small mut">Aggregate of public feeds: Coinbase/Kraken/Bitstamp/Gemini/Binance US spot + OKX/Deribit perps (contract sizes converted to BTC) — display-only, zero weight in frozen v1.4.1, not aggr.trade, not a prediction. A big print ≠ prediction; watching is not acting. Unavailable venues are labeled, never invented.</div></div>
  <div class="card liveOnly"><h2>Disagreement · indicator contributions</h2><div id="gfAgreementSummary" class="small">Agreement: waiting on the print.</div><div id="disagree" class="small">—</div>
   <div class="small mut">Rows are not independent evidence.</div>
   <h3>Session</h3><div class="small" id="spSessionLine">—</div><div class="small" id="gfSessionBase">Session base rate: loading embedded history…</div></div>
@@ -1318,7 +1337,7 @@ function calibration(){const r=(S.snapshot||{}).record||{};
 // are public feeds computed on-device, so true enforcement needs the
 // server-gated live feed designed in docs/tiers-and-pricing.md.
 function isProTier(){return !!(window.ProphetTiers&&ProphetTiers.isPro());}
-const LIVE_SELECTORS=['#plainVerdict','.liveOnly','.liveStrip','.winBar','#waitingState','#heroCall','#readSentence','#decision','#edgeTag','#callLine','.probbar','#probUpLab','#probDownLab','#coinflip','.trio','.dual','#pcAsk','#pcFair','#pcMax','#pcEv','#gradedBadge','#grade','#flip','#flow','#askmax','#ev','#staleAlarm','#railDistance','#centUp','#centDown','#target','#estimate','#flipneeds','#rrMax','#rrEv','#oneThing','#quietVal','#why','#reversal','#checkpoints','#signalsList','#contractChart','#disagree','#tape','#gfEdge','#gfRrMax','#gfRrEv','#gfRrAsk','#gfDistLab','#gfFlipLab','#gfContractChart','#gfContractLab','#gfAgreementSummary'];
+const LIVE_SELECTORS=['#plainVerdict','.liveOnly','.liveStrip','.winBar','#waitingState','#heroCall','#readSentence','#decision','#edgeTag','#callLine','.probbar','#probUpLab','#probDownLab','#coinflip','.trio','.dual','#pcAsk','#pcFair','#pcMax','#pcEv','#gradedBadge','#grade','#flip','#flow','#askmax','#ev','#staleAlarm','#railDistance','#centUp','#centDown','#target','#estimate','#flipneeds','#rrMax','#rrEv','#oneThing','#quietVal','#why','#reversal','#checkpoints','#signalsList','#contractChart','#disagree','#tape','#gfEdge','#gfRrMax','#gfRrEv','#gfRrAsk','#gfDistLab','#gfFlipLab','#gfContractChart','#gfContractLab','#gfAgreementSummary','#ltSummary','#ltFresh','#ltBig','#mlTapeBig','#mlTapeFresh'];
 function applyTierGate(){
  const pro=isProTier();
  const dp=$('delayedPanel'); if(dp)dp.style.display=pro?'none':'';
@@ -1757,4 +1776,6 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 <!-- Grok chart section (display only). Reversible: remove this line. -->
 <script src="grok-chart.js"></script>
 <script src="more-space.js"></script>
+<script src="live-tape.js"></script>
+<script src="space-upgrades.js"></script>
 </body></html>
