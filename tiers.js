@@ -9,7 +9,13 @@
    Purchases: Apple In-App Purchase via RevenueCat (StoreKit). No external
    payment links inside the iOS app (App Store guideline 3.1.1).
    Unconfigured (no RevenueCat key / web) => free tier, paywall shows an
-   honest "coming soon" state. No fake purchases, ever. */
+   honest "coming soon" state. No fake purchases, ever.
+   OWNER PREVIEW (2026-12-25, temporary): a private code entered in the
+   paywall promo field unlocks Pro on that device only, so the owner can
+   see/test Pro before RevenueCat/App Store are configured. Only the
+   SHA-256 hash of the code lives in source, never the code itself.
+   REMOVE before App Store submission — replaced by real 7-day trial /
+   Apple offer codes / RevenueCat promotional entitlements. */
 (function () {
   'use strict';
   var cfg = window.ProphetTiersConfig || {};
@@ -29,7 +35,61 @@
 
   var state = { tier: 'free', configured: configured, native: isNative,
     product: null, expiresAt: null, trialing: false, trialEndsAt: null,
-    promo: false, willRenew: null };
+    promo: false, willRenew: null, ownerPreview: false };
+
+  /* Owner preview unlock (temporary, remove before App Store submission).
+     Hash only — the plaintext code is never in source or storage. */
+  var OWNER_PREVIEW_HASH =
+    '3a4a5baf72c9d570464da01d9fd16dbc04147b70694d4b62f927faef524d6ddf';
+  var OWNER_PREVIEW_KEY = 'prophet.ownerPreview';
+  function ownerPreviewStored() {
+    try { return window.localStorage.getItem(OWNER_PREVIEW_KEY) === '1'; }
+    catch (e) { return false; }
+  }
+  function applyOwnerPreview() {
+    state.ownerPreview = true;
+    state.tier = 'pro';
+    state.promo = true;
+    state.trialing = false;
+    state.trialEndsAt = null;
+    state.expiresAt = null;
+    state.willRenew = null;
+  }
+  function normalizeCode(code) {
+    return String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+  function sha256Hex(text) {
+    if (!window.crypto || !window.crypto.subtle || !window.TextEncoder) {
+      return Promise.reject(new Error('secure-context-required'));
+    }
+    return window.crypto.subtle.digest('SHA-256',
+      new window.TextEncoder().encode(text)).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+        return ('0' + b.toString(16)).slice(-2);
+      }).join('');
+    });
+  }
+  function tryOwnerPreview(code) {
+    var normalized = normalizeCode(code);
+    if (!normalized) return Promise.resolve(false);
+    return sha256Hex(normalized).then(function (hex) {
+      if (hex !== OWNER_PREVIEW_HASH) return false;
+      try { window.localStorage.setItem(OWNER_PREVIEW_KEY, '1'); } catch (e) {}
+      applyOwnerPreview();
+      emit();
+      return true;
+    }).catch(function () { return false; });
+  }
+  function disableOwnerPreview() {
+    try { window.localStorage.removeItem(OWNER_PREVIEW_KEY); } catch (e) {}
+    state.ownerPreview = false;
+    state.tier = 'free';
+    state.promo = false;
+    emit();
+    // If real billing is configured, re-read the true entitlement.
+    if (configured && isNative && Purchases) init();
+    return state;
+  }
   var listeners = [];
 
   function emit() {
@@ -62,6 +122,9 @@
     state.promo = !!(ent && (ent.store === 'PROMOTIONAL' ||
       ent.periodType === 'PROMOTIONAL'));
     state.willRenew = ent ? (ent.willRenew !== false) : null;
+    // Owner preview (device-only) survives entitlement refreshes until
+    // explicitly turned off; a real entitlement takes the same tier.
+    if (!ent && ownerPreviewStored()) applyOwnerPreview();
     emit();
   }
   function trialDaysLeft() {
@@ -70,6 +133,7 @@
   }
 
   function init() {
+    if (ownerPreviewStored()) applyOwnerPreview();
     if (!configured || !isNative || !Purchases) { emit(); return Promise.resolve(state); }
     return Purchases.configure({ apiKey: cfg.revenueCatIosApiKey })
       .then(function () { return Purchases.getCustomerInfo(); })
@@ -121,7 +185,16 @@
   // Promo codes: Apple offer-code redemption sheet (StoreKit) via
   // RevenueCat. Owner's people redeem codes generated in App Store
   // Connect (offer codes) or RevenueCat promotional entitlements.
-  function redeemPromo() {
+  function redeemPromo(code) {
+    // Owner preview: a typed code is checked against the stored hash
+    // first (device-only unlock, temporary). Wrong codes fall through
+    // to the honest not-available message below — never a fake unlock.
+    if (code) {
+      return tryOwnerPreview(code).then(function (ok) {
+        if (ok) return { ok: true, tier: 'pro', ownerPreview: true };
+        return { ok: false, error: 'That code was not recognized. Check it and try again.' };
+      });
+    }
     if (!isNative || !Purchases || !Purchases.presentCodeRedemptionSheet) {
       return Promise.resolve({ ok: false, comingSoon: true,
         error: 'Promo codes redeem in the iOS app (App Store offer codes). On the web, ask the owner for access.' });
@@ -174,6 +247,13 @@
         (state.trialEndsAt ? ' (ends ' + new Date(state.trialEndsAt).toLocaleDateString() + ')' : '') +
         '. Cancel in App Store settings before it ends to pay nothing.'));
     }
+    if (state.ownerPreview) {
+      card.appendChild(el('div', 'text-align:center;color:#f6c453;font-size:13px;font-weight:700;margin-top:8px;line-height:1.6',
+        'Owner preview is ON for this device only — not a subscription, no charge.'));
+      var offBtn = el('button', 'width:100%;padding:12px;border:1px solid #f6c453;border-radius:13px;background:transparent;color:#f6c453;font-weight:700;font-size:14px;margin-top:8px', 'Turn off owner preview');
+      offBtn.onclick = function () { disableOwnerPreview(); closePaywall(); };
+      card.appendChild(offBtn);
+    }
     card.appendChild(el('div', 'font-size:11px;letter-spacing:1px;color:#8b7bb8;margin:16px 0 4px', 'FREE — THE PROOF STAYS PUBLIC'));
     [['Delayed call (previous graded window)', '✓ Free'],
      ['Full lifetime record + $5 book', '✓ Free'],
@@ -214,14 +294,47 @@
     card.appendChild(restoreBtn);
 
     var promoBtn = el('button', 'width:100%;padding:12px;border:none;background:transparent;color:#c4b5fd;font-weight:700;font-size:14px;margin-top:4px', 'Have a promo code?');
-    promoBtn.onclick = function () {
-      redeemPromo().then(function (r) {
-        status.style.color = r.ok && r.tier === 'pro' ? '#a7f3d0' : '#fbbf24';
-        status.textContent = r.ok ? (r.tier === 'pro' ? 'Promo applied — welcome to Pro. 🔮' : 'No Pro access from that code yet.') : (r.error || '');
-        if (r.ok && r.tier === 'pro') setTimeout(closePaywall, 1200);
+    var promoWrap = el('div', 'display:none;margin-top:4px');
+    var promoInput = el('input', 'width:100%;padding:13px;border:1px solid #4c2a85;border-radius:13px;background:#0b0614;color:#fff;font-size:16px;font-weight:700;letter-spacing:1px;text-align:center;box-sizing:border-box;text-transform:uppercase');
+    promoInput.type = 'text';
+    promoInput.placeholder = 'Enter code';
+    promoInput.setAttribute('autocomplete', 'off');
+    promoInput.setAttribute('autocapitalize', 'characters');
+    promoInput.setAttribute('autocorrect', 'off');
+    promoInput.setAttribute('spellcheck', 'false');
+    var promoApply = el('button', 'width:100%;padding:13px;border:none;border-radius:13px;background:#7c3aed;color:#fff;font-weight:800;font-size:15px;margin-top:8px', 'Apply code');
+    function applyPromo() {
+      var code = promoInput.value;
+      if (!normalizeCode(code)) {
+        // No typed code: native Apple offer-code sheet when available.
+        redeemPromo().then(function (r) {
+          status.style.color = r.ok && r.tier === 'pro' ? '#a7f3d0' : '#fbbf24';
+          status.textContent = r.ok ? (r.tier === 'pro' ? 'Promo applied — welcome to Pro. 🔮' : 'No Pro access from that code yet.') : (r.error || '');
+          if (r.ok && r.tier === 'pro') setTimeout(closePaywall, 1200);
+        });
+        return;
+      }
+      promoApply.disabled = true;
+      redeemPromo(code).then(function (r) {
+        promoApply.disabled = false;
+        status.style.color = r.ok ? '#a7f3d0' : '#fbbf24';
+        status.textContent = r.ok
+          ? (r.ownerPreview ? 'Owner preview on — full Pro on this device. 🔮' : 'Promo applied — welcome to Pro. 🔮')
+          : (r.error || '');
+        if (r.ok) setTimeout(closePaywall, 1200);
       });
+    }
+    promoApply.onclick = applyPromo;
+    promoInput.onkeydown = function (e) { if (e.key === 'Enter') applyPromo(); };
+    promoWrap.appendChild(promoInput);
+    promoWrap.appendChild(promoApply);
+    promoBtn.onclick = function () {
+      var open = promoWrap.style.display !== 'none';
+      promoWrap.style.display = open ? 'none' : 'block';
+      if (!open) promoInput.focus();
     };
     card.appendChild(promoBtn);
+    card.appendChild(promoWrap);
 
     var links = el('div', 'text-align:center;font-size:12px;color:#8b7bb8;margin-top:14px;line-height:1.7');
     links.innerHTML = '7-day free trial for new subscribers, then $25/month auto-renews until cancelled in App Store settings. Cancel at least 24h before trial end to avoid charge. ' +
@@ -251,13 +364,17 @@
       proBtn.onclick = function () { showPaywall(); };
       document.body.appendChild(proBtn);
     }
-    proBtn.textContent = state.trialing ? '🔮 Pro trial · ' + trialDaysLeft() + 'd left' : isPro() ? '🔮 Pro' : '🔮 Try Pro free';
+    proBtn.textContent = state.ownerPreview ? '🔮 Pro · Owner preview'
+      : state.trialing ? '🔮 Pro trial · ' + trialDaysLeft() + 'd left'
+      : isPro() ? '🔮 Pro' : '🔮 Try Pro free';
   }
 
   window.ProphetTiers = {
     init: init, state: function () { return state; },
     isPro: isPro, has: has, requirePro: requirePro,
     purchase: purchase, restore: restore, redeemPromo: redeemPromo,
+    disableOwnerPreview: disableOwnerPreview,
+    isOwnerPreview: function () { return !!state.ownerPreview; },
     trialDaysLeft: trialDaysLeft,
     showPaywall: showPaywall, closePaywall: closePaywall,
     FREE_FEATURES: FREE_FEATURES, PRO_FEATURES: PRO_FEATURES,
