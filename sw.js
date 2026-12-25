@@ -3,11 +3,11 @@
    live data is NEVER served stale from cache — feeds/record are network-only
    and the UI labels freshness honestly. */
 'use strict';
-var CACHE = 'prophet-shell-v1';
+var CACHE = 'prophet-shell-v2';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png',
   'icon-512.png', 'snapshot.json', 'native-bridge.js', 'auth-config.js',
   'auth.js', 'tiers-config.js', 'tiers.js', 'push-config.js',
-  'always-live.js', 'vendor/supabase.js'];
+  'always-live.js', 'ui-polish.js', 'vendor/supabase.js'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {

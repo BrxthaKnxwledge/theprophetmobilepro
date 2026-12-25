@@ -63,11 +63,88 @@ button.act{background:rgba(0,0,0,.3);color:var(--txt);border:1px solid var(--acc
 .wlBadge{font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;border:1px solid var(--line)}.wlBadge.win{color:var(--up)}.wlBadge.loss{color:var(--down)}.wlBadge.pend{color:var(--warn)}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:4px 2px;border-bottom:1px solid var(--line);text-align:left}
 @media(min-width:760px){.cols{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;align-items:start}.tiles4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}}
+
+/* UI polish 2026-12-25 (suggestions 1-10): color discipline — green/red
+   only direction+money, violet brand, amber warnings only. */
+:root{--good:var(--up);--bad:var(--down)}
+.livePill{border-color:rgba(167,139,250,.6);color:#d8b4fe}
+.liveDot{background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.liveDot.stale{background:var(--warn);box-shadow:0 0 10px var(--warn)}
+.winBar i{background:linear-gradient(90deg,var(--acc),#d8b4fe)}
+/* 1+2. Compact header row; sign-in pill lives in-flow, never overlays */
+.headRow{display:flex;align-items:center;gap:10px;min-width:0}
+.headMark{font-size:30px;flex:none;line-height:1}
+.headTitles{flex:1;min-width:0}
+.headTitles h1{font-size:clamp(24px,6.5vw,38px);margin:0;overflow-wrap:anywhere}
+#authSlot{flex:none}
+.paperBanner{padding:7px 10px;font-size:11px;margin:8px 0}
+.density{margin:9px 0}.density button{padding:9px 4px}
+#freshness{font-size:11px}
+/* 1. One-thumb Quick hero: verdict/direction/prob/flip above the fold */
+#quickCard{padding:14px;margin:10px 0}
+.heroGrid{display:flex;gap:12px;align-items:center;min-width:0}
+.heroMain{flex:1;min-width:0}
+.plainVerdict{font-family:'Chakra Petch',Archivo,sans-serif;font-size:clamp(23px,6vw,32px);font-weight:800;line-height:1.15;margin:2px 0}
+.plainVerdict.paper{color:var(--up)}.plainVerdict.notrade{color:var(--warn)}
+.spDecision{font-size:clamp(26px,7.5vw,40px)}
+#spDir{font-size:20px}
+.ballWrap{flex:none;text-align:center}
+.ballRing{position:relative;width:118px;height:118px;margin:0 auto}
+.ballRing svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ballRing .track{fill:none;stroke:rgba(167,139,250,.22);stroke-width:5}
+.ballRing .arc{fill:none;stroke:var(--acc);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset .9s linear}
+.ball{width:96px;height:96px;margin:11px auto}
+.ball .arr{font-size:26px}.ball .pct{font-size:20px}
+#ringLeft{font-size:11px;color:var(--mut);margin-top:3px;font-family:'IBM Plex Mono',monospace}
+.tiles{margin:8px 0}.tile{padding:9px}.tile .val{font-size:22px}
+.smallNums{font-size:12.5px;color:var(--mut)}
+#fxRow{margin:8px 0}
+#fxToggle{background:rgba(0,0,0,.3);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:12px;font-weight:800}
+#fxToggle.on{color:#fff;border-color:var(--acc);background:rgba(124,58,237,.35)}
+/* 5. Sticky public record in More/Full */
+.stickyRecord{display:none}
+body[data-mode="more"] .stickyRecord,body[data-mode="full"] .stickyRecord{display:flex;position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:20;gap:8px;align-items:center;background:rgba(13,6,32,.92);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:12px;backdrop-filter:blur(12px);margin:8px 0}
+.stickyRecord span{color:#d8b4fe;font-weight:800;flex:none}
+.stickyRecord b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+body[data-mode="full"] .stickyNav{top:calc(48px + env(safe-area-inset-top))}
+/* 7. Free blurred-live teaser: skeleton shapes only, zero live values */
+.blurTeaser{position:relative;border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;overflow:hidden;background:rgba(0,0,0,.3)}
+.blurShapes{filter:blur(7px);opacity:.75;pointer-events:none;user-select:none}
+.blurShapes i{display:block;height:16px;border-radius:8px;background:linear-gradient(90deg,rgba(124,58,237,.85),rgba(216,180,254,.5));margin:9px 0}
+.blurShapes i:nth-child(1){width:62%;height:30px}
+.blurShapes i:nth-child(2){width:84%}
+.blurShapes i:nth-child(3){width:47%}
+.blurLock{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;padding:10px;background:rgba(5,2,8,.28)}
+.blurLock b{font-size:16px;color:#fff}
+.blurLock span{font-size:12px;color:#d8b4fe}
+/* 10. Full collapsible sections (phone); wide screens always open */
+.secHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.secToggle{flex:none;background:rgba(0,0,0,.3);color:#d8b4fe;border:1px solid var(--line);border-radius:999px;width:34px;height:30px;font-size:15px;font-weight:800}
+@media(max-width:759px){.fullSecBody.collapsed{display:none}}
+@media(min-width:760px){.secToggle{display:none}}
+/* overflow safety */
+canvas,svg,img{max-width:100%}
+.row b{min-width:0}
+.tiles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+/* 9. Landscape command center */
+@media(min-width:760px) and (orientation:landscape){
+ body{max-width:1180px}
+ .heroGrid{gap:20px}
+ .ballRing{width:138px;height:138px}.ball{width:114px;height:114px;margin:12px auto}
+ body[data-mode="more"] .d-more{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+ body[data-mode="more"] .d-more .card{margin:0}
+ body[data-mode="full"] .d-full{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+ body[data-mode="full"] .d-full .stickyNav,body[data-mode="full"] .d-full .secHead,body[data-mode="full"] .d-full .fullSecBody{grid-column:1/-1}
+ .fullSecBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+ .fullSecBody .card{margin:0}
+ .fullSecBody .cols{grid-column:1/-1}
+}
 </style></head><body data-mode="quick">
 <header>
-<div style="font-size:40px">🔮</div>
-<h1>THE PROPHET</h1>
-<div class="sub" style="letter-spacing:2px">BITCOIN 15-MINUTE KALSHI ANALYZER</div>
+<div class="headRow"><div class="headMark">🔮</div>
+<div class="headTitles"><h1>THE PROPHET</h1>
+<div class="sub" style="letter-spacing:2px">BITCOIN 15-MINUTE KALSHI ANALYZER</div></div>
+<div id="authSlot"></div></div>
 <div class="sub">✦ Earning the name, one graded call at a time. ✦</div>
 <div class="paperBanner">⚠ PAPER MODE — paper only · no orders · no real-money trading · no guaranteed calls</div>
 <div class="density" role="tablist" aria-label="Density">
@@ -75,6 +152,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:4px 2px;b
 </div>
 <div class="sub" id="freshness">Loading feeds…</div>
 </header>
+<div class="stickyRecord"><span>✦ Record</span><b id="stickyRecordVal">snapshot loading…</b></div>
 
 <!-- QUICK CALL -->
 <div class="card" id="quickCard">
@@ -85,16 +163,26 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:4px 2px;b
   <div class="sub">DELAYED CALL · FREE TIER · HISTORY, NOT LIVE</div>
   <div class="big" id="delayedPrev" style="font-size:20px">Previous graded window loading…</div>
   <div class="small mut">Free shows the previous settled window and the full public record. The live call — probabilities, grade, flip risk, max price — is Prophet Pro.</div>
+  <div class="blurTeaser" aria-hidden="true"><div class="blurShapes"><i></i><i></i><i></i></div>
+   <div class="blurLock"><b>🔒 Live now for Pro</b><span>direction · probability · flip risk · max price</span></div></div>
   <button class="act" id="delayedUpsell">🔮 Start 7-day free trial — see the live call</button>
   <div class="small mut">Then $25/month, cancel anytime. Have a promo code? Open Pro and tap “Have a promo code?”</div>
  </div>
  <div class="liveOnly">
   <div class="waitbox small" id="waitingState"><b>Waiting on the next print.</b> No call until Kalshi + spot land — dashes mean “not in yet,” never a guess.</div>
-  <div class="spDecision notrade" id="spDecision">WAITING</div>
-  <div class="big" id="spDir">—</div>
-  <div class="small" id="spReason">Waiting for the print.</div>
-  <div class="sub"><span id="spGrade">Grade —</span> · <span id="spGradeN">n=— graded</span></div>
-  <div class="ball"><div class="arr" id="spBallArrow">?</div><div class="pct" id="spBallPct">—</div></div>
+  <div class="heroGrid"><div class="heroMain">
+   <div class="plainVerdict notrade" id="plainVerdict">Waiting on the next print.</div>
+   <div class="spDecision notrade" id="spDecision">WAITING</div>
+   <div class="big" id="spDir">—</div>
+   <div class="small" id="spReason">Waiting for the print.</div>
+   <div class="sub"><span id="spGrade">Grade —</span> · <span id="spGradeN">n=— graded</span></div>
+  </div>
+  <div class="ballWrap"><div class="ballRing">
+   <svg width="118" height="118" viewBox="0 0 118 118" aria-hidden="true"><circle class="track" cx="59" cy="59" r="54"/><circle class="arc" id="ringArcHero" cx="59" cy="59" r="54"/></svg>
+   <div class="ball"><div class="arr" id="spBallArrow">?</div><div class="pct" id="spBallPct">—</div></div>
+  </div><div id="ringLeft">— left in window</div></div></div>
+  <div id="fxRow" style="display:none"><button id="fxToggle" aria-pressed="false">🔕 Buzz + sound: OFF</button>
+   <span class="small mut"> on each new window call (Pro)</span></div>
   <div class="badbox" id="spReversalAlert" style="display:none"></div>
   <div class="tiles">
    <div class="tile"><div class="lab">UP</div><div class="val good" id="probUpLab">UP —</div></div>
@@ -102,7 +190,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:4px 2px;b
   </div>
   <div class="probbar"><i class="up" id="probUpBar" style="width:50%"></i><i class="dn" id="probDownBar" style="width:50%"></i></div>
   <div id="coinflip" class="warn small"></div>
-  <div class="row"><span id="spCost">Costs — · worth paying —</span><span class="pill warnPill" id="spPricePill">—</span></div>
+  <div class="row smallNums"><span id="spCost">Costs — · worth paying —</span><span class="pill warnPill" id="spPricePill">—</span></div>
   <div class="priceBar"><div id="spGreenZone"></div><div id="spHatch"></div><div class="mark" id="spMaxMark"></div><div class="mark" id="spAskMark"></div></div>
   <div class="sub mono" id="spBarLab">MAX — · ASK — · need ≥5¢ edge after fees</div>
   <div class="small mut" id="spTapeLine">Tape: —</div>
@@ -1037,7 +1125,7 @@ function calibration(){const r=(S.snapshot||{}).record||{};
 // are public feeds computed on-device, so true enforcement needs the
 // server-gated live feed designed in docs/tiers-and-pricing.md.
 function isProTier(){return !!(window.ProphetTiers&&ProphetTiers.isPro());}
-const LIVE_SELECTORS=['.liveOnly','.liveStrip','.winBar','#waitingState','#heroCall','#readSentence','#decision','#edgeTag','#callLine','.probbar','#probUpLab','#probDownLab','#coinflip','.trio','.dual','#pcAsk','#pcFair','#pcMax','#pcEv','#gradedBadge','#grade','#flip','#flow','#askmax','#ev','#staleAlarm','#railDistance','#centUp','#centDown','#target','#estimate','#flipneeds','#rrMax','#rrEv','#oneThing','#quietVal','#why','#reversal','#checkpoints','#signalsList','#contractChart','#disagree','#tape'];
+const LIVE_SELECTORS=['#plainVerdict','.liveOnly','.liveStrip','.winBar','#waitingState','#heroCall','#readSentence','#decision','#edgeTag','#callLine','.probbar','#probUpLab','#probDownLab','#coinflip','.trio','.dual','#pcAsk','#pcFair','#pcMax','#pcEv','#gradedBadge','#grade','#flip','#flow','#askmax','#ev','#staleAlarm','#railDistance','#centUp','#centDown','#target','#estimate','#flipneeds','#rrMax','#rrEv','#oneThing','#quietVal','#why','#reversal','#checkpoints','#signalsList','#contractChart','#disagree','#tape'];
 function applyTierGate(){
  const pro=isProTier();
  const dp=$('delayedPanel'); if(dp)dp.style.display=pro?'none':'';
@@ -1220,7 +1308,7 @@ function renderChart(ctx){
   const data=closes.slice(-64);const min=Math.min(...data),max=Math.max(...data),rg=(max-min)||1;
   const line=(series,color)=>{c.strokeStyle=color;c.lineWidth=2;c.beginPath();
    series.slice(-64).forEach((v,i)=>{const x=i/(Math.min(64,series.length)-1)*680+10,y=350-(v-min)/rg*330;i?c.lineTo(x,y):c.moveTo(x,y);});c.stroke();};
-  line(data,'#f3efff');line(emaSeries(closes,9),'#c084fc');line(emaSeries(closes,21),'#7c3aed');line(emaSeries(closes,200),'#4ade80');}
+  line(data,'#f3efff');line(emaSeries(closes,9),'#c084fc');line(emaSeries(closes,21),'#7c3aed');line(emaSeries(closes,200),'#a78bfa');}
 }
 function renderTape(flow){
  const agg=flow.aggregated_spot;
@@ -1466,4 +1554,6 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 <!-- Always-live: install guidance, Pro alerts, refresh wiring. Reversible: remove these two lines + sw.js registration above. -->
 <script src="push-config.js"></script>
 <script src="always-live.js"></script>
+<!-- UI polish (display only). Reversible: remove this line. -->
+<script src="ui-polish.js"></script>
 </body></html>

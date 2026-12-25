@@ -224,15 +224,19 @@
   }
   function renderAccountButton() {
     if (!accountBtn) return;
-    accountBtn.textContent = session ? '👤 Account' : '👤 Sign in (optional)';
+    accountBtn.textContent = session ? '👤 Account' : '👤 Sign in';
   }
   function buildUI() {
+    // UI polish 2026-12-25: pill mounts in-flow in the header slot so it
+    // can never overlay the title; fixed fallback only if slot absent.
+    var slot = document.getElementById('authSlot');
     accountBtn = el('button',
-      'position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:30;' +
+      (slot ? '' : 'position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:30;') +
       'background:rgba(13,6,32,.78);color:#d8b4fe;border:1px solid rgba(196,160,255,.35);' +
-      'border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;backdrop-filter:blur(12px)');
+      'border-radius:999px;padding:6px 10px;font-size:11.5px;font-weight:700;white-space:nowrap;backdrop-filter:blur(12px)');
+    accountBtn.setAttribute('aria-label', 'Sign in (optional) or account');
     accountBtn.onclick = function () { sheet.style.display = 'flex'; refreshSheet(); };
-    document.body.appendChild(accountBtn);
+    (slot || document.body).appendChild(accountBtn);
 
     sheet = el('div',
       'display:none;position:fixed;inset:0;z-index:40;background:rgba(4,2,10,.72);' +
