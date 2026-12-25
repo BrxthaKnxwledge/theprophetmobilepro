@@ -3,11 +3,11 @@
    live data is NEVER served stale from cache — feeds/record are network-only
    and the UI labels freshness honestly. */
 'use strict';
-var CACHE = 'prophet-shell-v24';
+var CACHE = 'prophet-shell-v25';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png',
   'icon-512.png', 'ball.png', 'favicon.png', 'apple-touch-icon.png', 'snapshot.json', 'native-bridge.js', 'auth-config.js',
   'auth.js', 'tiers-config.js', 'tiers.js', 'push-config.js', 'sentry-config.js', 'observability.js',
-  'always-live.js', 'ui-polish.js', 'grok-features.js', 'grok-chart.js', 'more-space.js', 'live-tape.js', 'space-upgrades.js', 'flayr-features.js', 'learn.js', 'ui-upgrades.js', 'vendor/supabase.js'];
+  'always-live.js', 'ui-polish.js', 'grok-features.js', 'grok-chart.js', 'more-space.js', 'live-tape.js', 'space-upgrades.js', 'flayr-features.js', 'learn.js', 'ui-upgrades.js', 'anti-stale.js', 'vendor/supabase.js'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
@@ -33,6 +33,9 @@ self.addEventListener('fetch', function (e) {
   var isShell = url.origin === self.location.origin &&
     SHELL.some(function (u) { return url.pathname.endsWith(u.replace('./', '/')) || url.pathname.endsWith('/'); }) &&
     !url.pathname.endsWith('snapshot.json');
+  // Anti-stale #6: market/record hosts+paths are NEVER cached, explicitly.
+  if (/workers\.dev|coinbase\.com|kraken\.com|kalshi/.test(url.hostname) ||
+      /\/(markets|orderbook|trades|record|ticker|candles)/.test(url.pathname)) return;
   if (!isShell) return; // default network behavior
   // Shell: stale-while-revalidate so the app opens offline and updates itself.
   e.respondWith(caches.open(CACHE).then(function (c) {
