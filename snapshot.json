@@ -84,19 +84,5 @@
     "avg_ask_c": 58.6
    }
   }
- },
- "prophet2": {
-  "phase": "Phase 1 \u2014 Data Recorder only (confirmatory soak)",
-  "probabilities": null,
-  "note": "No probabilities \u2014 recorder only. Original soak REJECTED 2026-12-25 (acceptance not met); confirmatory soak live since 2026-12-25 03:42:51 ET in prophet2-confirm/, same bar, read-only check Mon 2026-12-28 09:00 ET. No freeze/evaluation/acceptance without owner go.",
-  "status_note": "Confirmatory soak running since Dec 25 03:42 ET \u2014 verified hours/windows at Dec 28 09:00 ET check",
-  "recorded_hours_verified": null,
-  "windows_settled_seq": null,
-  "heartbeat_ts": null,
-  "storage_bytes": null,
-  "storage_cap_bytes": 60000000000,
-  "storage_cap_note": "60 GB ceiling is guard/permission-enforced only on this host, not externally enforced (accepted residual risk).",
-  "missed_seq": null,
-  "soak_requirement": ">=72 recorded hours AND >=250 windows, 12 acceptance tests, complete full-population restore/replay drill, owner sign-off"
  }
 }

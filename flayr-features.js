@@ -45,10 +45,6 @@
     '.flLedger th{position:sticky;top:0;background:rgba(19,8,42,.96);color:#d8b4fe;text-align:left;padding:8px;letter-spacing:.06em;font-size:11px;z-index:1}',
     '.flLedger td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}',
     '.flLedger tr:last-child td{border-bottom:none}',
-    '.flEngines{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:10px 0}',
-    '@media(max-width:520px){.flEngines{grid-template-columns:minmax(0,1fr)}}',
-    '.flEngine{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(0,0,0,.28);min-width:0}',
-    '.flEngine h3{margin-top:0}',
     '.flSkip{border:1px solid rgba(246,196,83,.55);background:rgba(246,196,83,.07);border-radius:14px;padding:11px 12px;margin:10px 0}',
     '.flSkip.paper{border-color:rgba(46,230,168,.5);background:rgba(46,230,168,.06)}',
     '.flFooter{margin-top:10px;line-height:1.8}',
@@ -134,27 +130,6 @@
     if (secRecord && secRecord.parentNode) secRecord.parentNode.insertBefore(recordCard, secRecord.nextSibling);
   }
 
-  /* 5 · Second engine slot: Prophet 1 live record vs Prophet 2.0
-     status-only. No 2.0 calls, no blended record. */
-  var engines = mk('div', 'flEnginesCard', 'card',
-    '<h2>Engines</h2><div class="flEngines">' +
-    '<div class="flEngine"><h3>🔮 Prophet 1 · v1.4.1 frozen</h3>' +
-    '<div class="big" id="flEng1Record" style="font-size:20px">—</div>' +
-    '<div class="small mut" id="flEng1Note">Live BTC 15-minute analyzer. Record above is Prophet 1 only.</div></div>' +
-    '<div class="flEngine"><h3>✦ Prophet 2.0 · shadow challenger</h3>' +
-    '<div class="big" style="font-size:20px">No calls yet</div>' +
-    '<div class="small" id="flEng2Status">Status loading…</div>' +
-    '<div class="small mut">Separate record placeholder: — W–L. Prophet 2 earns its crown before it makes a call; its record will never be blended into Prophet 1.</div></div>' +
-    '</div>');
-  var p2Head = null;
-  document.querySelectorAll('#sec-health ~ .card h2').forEach(function (h) {
-    if (/Prophet 2\.0/.test(h.textContent)) p2Head = h;
-  });
-  if (p2Head) {
-    var p2Card = p2Head.closest('.card');
-    p2Card.parentNode.insertBefore(engines, p2Card);
-  }
-
   /* 7 · Community/support footer (honest placeholders). */
   var footer = document.querySelector('footer.sub');
   if (footer) {
@@ -233,14 +208,6 @@
       r.right != null ? r.right + 'W–' + r.wrong + 'L' : '—';
     if ($('flEvidence')) $('flEvidence').textContent =
       r.evidence_windows != null ? r.evidence_windows : '—';
-    if ($('flEng1Record')) $('flEng1Record').textContent =
-      r.right != null ? r.right + 'R/' + r.wrong + 'W · ' + r.win_pct + '%' : '—';
-    var p2 = (snap && snap.prophet2) || {};
-    if ($('flEng2Status')) $('flEng2Status').textContent =
-      (p2.phase || 'Phase 1 — Data Recorder only') + '. ' +
-      (p2.status_note || 'Recorder only — no probabilities, no calls.') +
-      ' Status snapshot ' + (snap && snap.generated_at
-        ? new Date(snap.generated_at).toLocaleString() : 'unavailable') + '.';
 
     [1, 10, 100].forEach(function (size) {
       var el = $('flProfit' + size);

@@ -443,13 +443,13 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
    <div class="tile"><div class="lab">RECORD SOURCE</div><div class="val" id="mlRecordSrc" style="font-size:13px">snapshot</div><div class="note">backend ledger governs</div></div>
   </div>
   <div class="small mut">Prediction ≠ purchase. Overall record counts every graded window; the $5 book is paper sizing on every call, disciplined is gates-passed only — three separate scoreboards, never blended.</div>
-  <button class="act" data-goto="full">Show full detail — tickers, charts, ledger, health, research →</button>
+  <button class="act" data-goto="full">Show full detail — tickers, charts, ledger →</button>
  </div>
 </div>
 
 <!-- FULL -->
 <div class="d-full">
- <nav class="stickyNav"><a href="#sec-live">1 LIVE</a><a href="#sec-market">2 MARKET</a><a href="#sec-record">3 RECORD</a><a href="#sec-health">4 HEALTH</a><a href="#sec-rebuild">5 REBUILD</a></nav>
+ <nav class="stickyNav"><a href="#sec-live">1 LIVE</a><a href="#sec-market">2 MARKET</a><a href="#sec-record">3 RECORD</a></nav>
 
  <h2 id="sec-live" style="margin-top:14px">1 · LIVE — prediction &amp; checkpoints</h2>
  <div class="cols">
@@ -544,36 +544,10 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
   <p><b>RSI</b> &gt;75 overbought, &lt;25 oversold. <b>EMA stack</b> 9&gt;21&gt;50 bullish; tangled = chop. <b>VWAP</b> above = buyers in control.</p>
   <p class="mut">Muse Library Spaces: Learn The Prophet Terms · Prophet Trading Course · Chart Reading Cheat Sheet. Display-only, zero weight.</p></div></div>
 
- <h2 id="sec-health" style="margin-top:14px">4 · HEALTH</h2>
- <div class="card"><h2>Model Health · Display Shadow · Efficiency</h2><div class="small">
-  <p><b>Model:</b> v1.4.1 frozen. Calibration pin effective_s 1.0194, hash e44ed4b3…606ef. Checkpoint-calibration <b>REJECTED at 150 windows</b>, closed — no sharpening.</p>
-  <p><b>Engines:</b> <span id="engModel">frozen</span> · Reversal <span id="engReversal">—</span> · Tape <span id="engTape">display</span></p>
-  <p>Display shadow / tape / chart / ask-gap are zero model weight. Efficiency: condensed first, full on demand, ~1s refresh while visible.</p>
-  <p><b>Settlement:</b> target floor_strike; tie = UP; estimates are BRTI approximations, never grading. Macro calendar is context only, zero weight.</p>
-  <p><b>Sources:</b> 1.4.1 frozen live (identical-input parity vs 2,654 replay captures: max diff 0.000004pp) · 2.0 recorder status · display-only zero weight.</p></div></div>
- <div class="card"><h2>Prophet 2.0 — shadow challenger</h2>
-  <div class="badbox"><b>No probabilities — recorder only.</b> Phase 1 Data Recorder only; no phase progression authorized.</div>
-  <div class="sub" id="p2SnapTime">Snapshot loading…</div>
-  <div class="row"><span>Recorded hours</span><b id="p2Hours">—</b></div><div class="bar"><i id="p2HoursBar" style="width:0%"></i></div>
-  <div class="row"><span>Windows</span><b id="p2Windows">—</b></div><div class="bar"><i id="p2WindowsBar" style="width:0%"></i></div>
-  <div class="row"><span>Heartbeat</span><b id="p2Heartbeat">—</b></div>
-  <div class="row"><span>Storage vs 60 GB</span><b id="p2Storage">—</b></div>
-  <div class="row"><span>MISSED</span><b id="p2Missed">—</b></div>
-  <div class="small mut" id="p2CapNote"></div>
-  <div class="small" id="p2Gates">Original soak REJECTED 2026-12-25. Confirmatory soak live since 2026-12-25 03:42 ET, same bar ≥72h + ≥250 windows, 12 tests, drill, owner sign-off. Check Mon 2026-12-28 09:00 ET.</div>
-  <div class="small">Prophet 1 keeps its record. Prophet 2 earns its crown.</div></div>
-
- <h2 id="sec-rebuild" style="margin-top:14px">5 · REBUILD</h2>
- <div class="card"><h2>Approval gates · research tracks · method</h2><div class="small">
-  <p><b>Observation frozen:</b> no new indicators, probability tweaks, or calibration changes during observation. Any candidate: one at a time vs unchanged baseline, identical periods, better calibration without losing accuracy, positive after fees, owner approval, rollback preserved.</p>
-  <p><b>Research tracks</b> (parked/shadow only): shadow looser books, Prophet 2.0 recorder, display-only tape/chart. Backtest lab results are in-sample unless prospective — never shown as evidence.</p>
-  <p><b>Master spec / method:</b> predict direction, calculate value, protect bankroll are separate jobs. Right side. Right price. Or no trade. Beating 50/50 is not enough — beat the market-implied price on identical windows.</p>
-  <p class="mut">Paper only. Backend ledger is source of truth.</p></div></div>
 </div>
 <nav id="gfBottomNav" aria-label="Shortcuts">
  <button type="button" data-gfnav="call" class="on">⚡ Call</button>
  <button type="button" data-gfnav="record">✦ Record</button>
- <button type="button" data-gfnav="p2">2.0</button>
  <button type="button" data-gfnav="chart">📈 Chart</button>
  <button type="button" data-gfnav="more">▦ More</button>
 </nav>
@@ -1556,16 +1530,6 @@ function renderSnapshot(){
  $('gateEv').textContent=ev?ev.trades+' prospective trades · '+ev.wins+'W–'+ev.losses+'L · '+(ev.pnl>=0?'+':'')+'$'+Number(ev.pnl).toFixed(2)+' paper · research only':'not in snapshot';
  $('gateCal').textContent=(s.model||{}).calibration_candidate||'REJECTED at 150 windows · closed';
  $('gateLine').textContent='A shadow has to beat the frozen Brier'+(r.brier!=null?' ('+Number(r.brier).toFixed(4)+')':'')+' on identical windows before it can move the call — none has.';
- const p2=s.prophet2||{};
- $('p2SnapTime').textContent='Status snapshot '+new Date(s.generated_at).toLocaleString()+' ('+ageMin.toFixed(0)+' min old'+(ageMin>30?', STALE':'')+')';
- $('p2Hours').textContent=p2.recorded_hours_verified!=null?p2.recorded_hours_verified+' / 72 h (verified '+p2.recorded_hours_verified_at+')':(p2.status_note||'confirmatory soak running — verified hours at Dec 28 check');
- $('p2HoursBar').style.width=p2.recorded_hours_verified!=null?Math.min(100,p2.recorded_hours_verified/72*100)+'%':'0%';
- $('p2Windows').textContent=p2.windows_settled_seq!=null?p2.windows_settled_seq+' / 250 windows':'— / 250 (verified at Dec 28 check)';
- $('p2WindowsBar').style.width=Math.min(100,(p2.windows_settled_seq||0)/250*100)+'%';
- $('p2Heartbeat').textContent=p2.heartbeat_ts?new Date(p2.heartbeat_ts).toLocaleString():'—';
- $('p2Storage').textContent=p2.storage_bytes?(p2.storage_bytes/1e6).toFixed(0)+' MB / 60,000 MB ('+(p2.storage_bytes/p2.storage_cap_bytes*100).toFixed(2)+'%)':'—';
- $('p2Missed').textContent=p2.missed_seq??'—';
- $('p2CapNote').textContent=p2.storage_cap_note||'';
 }
 function renderSession(){
  const byCp={};let graded=0,right=0;
@@ -1712,9 +1676,6 @@ function renderV2(r,market,mins,stale,ctx,flow){
  $('quietNote').textContent=p.confidence_pct<55
    ?'Quiet zone: confidence under 55% — close to a coin flip. NO TRADE is a valid answer.'
    :'Outside the quiet zone, but flip risk is still '+r.flip.flip_risk_pct.toFixed(1)+'% ('+r.flip.flip_risk_label+'). Nothing here is certain.';
- $('engModel').textContent=side+' '+p.confidence_pct.toFixed(1)+'% · grade '+r.signal_strength.grade;
- $('engReversal').textContent=S.lastReversal?S.lastReversal.strength.toUpperCase():'watching';
- $('engTape').textContent=flow.label||'display';
  const elapsed=15-mins;
  $('signalsList').innerHTML=[1,3,5,7].map(cp=>cps[cp]
    ?'● Minute '+cp+' — <b>'+cps[cp].call+' '+cps[cp].conf.toFixed(1)+'%</b> (UP '+cps[cp].up.toFixed(1)+'%)'

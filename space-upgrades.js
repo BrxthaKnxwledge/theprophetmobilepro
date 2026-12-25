@@ -49,9 +49,6 @@
     '<canvas id="suCalCanvas" width="700" height="300" style="width:100%;max-width:100%"></canvas>' +
     '<div class="small mut" id="suCalNote">Calibration: loading snapshot…</div>'));
   insertAfter('recentCallsNote', mk('div', 'suJournalFeed', 'small', 'Journal feed: loading…'));
-  var healthCard = document.querySelector('#sec-health + .card .small') ||
-    document.querySelector('#sec-health ~ .card .small');
-  if (healthCard) healthCard.appendChild(mk('div', 'suHealth', 'small', 'Health: loading…'));
 
   /* 2 · Checkpoint timeline: prob path sampled from prophet:call events. */
   var path = [], pathTicker = null;
@@ -155,7 +152,7 @@
     }).join('') + '<span class="mut">Rows are not independent evidence.</span>';
   }
 
-  /* 1/6/7/8 · Public snapshot: record feed, journal, calibration, health */
+  /* 1/6/7 · Public snapshot: record feed, journal, calibration */
   var snap = null;
   function loadSnap() {
     fetch('snapshot.json?t=' + Date.now(), {cache: 'no-store'})
@@ -177,7 +174,7 @@
         (prev || 'unavailable — not guessed') +
         ' · device journal above is this phone only · backend ledger is source of truth.';
     }
-    drawCalibration(); renderHealth();
+    drawCalibration();
   }
   function drawCalibration() {
     var cv = $('suCalCanvas'), note = $('suCalNote');
@@ -198,15 +195,6 @@
         ' · ECE ' + (r.ece != null ? r.ece : '—') + ' · evidence ' +
         (r.evidence_windows || '—') + ' windows. Per-bucket curve needs backend bucket data — not invented from one point.';
     } else if (note) note.textContent = 'Calibration: snapshot unavailable — not guessed.';
-  }
-  function renderHealth() {
-    var e = $('suHealth'); if (!e) return;
-    var r = snap && snap.record;
-    e.innerHTML = '<b>Health:</b> evidence ' + (r ? r.evidence_windows + ' graded windows' : '—') +
-      ' · Brier ' + (r && r.brier != null ? r.brier : '—') + ' · ECE ' +
-      (r && r.ece != null ? r.ece : '—') + ' · record ' + esc(text('recordFresh') || 'checking') +
-      ' · feeds ' + esc(text('gfPrintAge') || 'print —') +
-      ' · drift: backend-monitored, flagged never auto-corrected (no drift figure in snapshot — not guessed).';
   }
 
   /* 9 · Number flash on change, reduced-motion safe */

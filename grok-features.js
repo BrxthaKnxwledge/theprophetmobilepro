@@ -170,7 +170,7 @@
   }
 
   /* --- 8. Bottom nav shortcuts into existing Space sections ------------
-     Call=Quick top · Record=Full §3 (public) · 2.0=Full §4 health ·
+     Call=Quick top · Record=Full §3 (public) ·
      Chart=Full §2 market charts · More=More mode. Density pills stay. */
   var activeNav = 'call';
   function paintNav() {
@@ -211,7 +211,6 @@
       if (activeNav === 'call') { setMode('quick'); window.scrollTo(0, 0); }
       else if (activeNav === 'more') { setMode('more'); window.scrollTo(0, 0); }
       else if (activeNav === 'record') goSection('sec-record'); // public on free
-      else if (activeNav === 'p2') goSection('sec-health');
       else if (activeNav === 'chart') goSection('sec-market');
     });
     // Density pills used directly -> keep nav active state honest.
