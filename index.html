@@ -200,6 +200,46 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
 .gcWrap.gcLocked .gcPanels{filter:blur(7px);opacity:.7;pointer-events:none;user-select:none}
 .gcLock{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;padding:10px;background:rgba(5,2,8,.28);border-radius:14px}
 .gcLock b{font-size:16px;color:#fff}.gcLock span{font-size:12px;color:#d8b4fe}
+
+/* More section matched to owner Space video 2026-12-25 (layout/density only,
+   current serif/violet style kept). Numbered panels, dense 3-col tiles,
+   amber warning strip, decision ball right, split/price bars. */
+.mlHead{display:flex;justify-content:space-between;gap:10px;align-items:baseline;min-width:0}
+.mlHead h2{margin:0}.mlHead .sub{text-align:right;overflow-wrap:anywhere}
+.mlWarnStrip{border:1px solid rgba(246,196,83,.65);background:rgba(246,196,83,.10);color:#fde68a;border-radius:12px;padding:9px 11px;font-size:12.5px;font-weight:700;margin:8px 0;overflow-wrap:anywhere}
+.mlFresh{font-size:12px;line-height:1.55;color:var(--mut);overflow-wrap:anywhere}
+.mlLiveRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.mlDecisionGrid{display:flex;gap:12px;align-items:flex-start;min-width:0}
+.mlDecisionMain{flex:1;min-width:0}
+.mlVerdict{font-family:'Cormorant Garamond',Georgia,serif;font-weight:700;font-size:clamp(38px,11vw,58px);line-height:1;letter-spacing:.03em;color:var(--warn)}
+.mlVerdict.paper{color:var(--up)}
+.mlLean{font-weight:800;font-size:clamp(15px,4.5vw,19px);margin:5px 0;overflow-wrap:anywhere}
+.mlBall{flex:none;width:92px;text-align:center}
+.mlBall .mlBallImg{position:relative;width:92px;height:92px}
+.mlBall img{width:92px;height:92px;object-fit:cover;border-radius:50%;display:block;box-shadow:0 0 28px rgba(124,58,237,.75)}
+.mlBallPct{position:absolute;inset:auto 0 8px 0;font-weight:800;font-size:17px;color:#fff;text-shadow:0 1px 8px #000}
+.mlSplit{display:flex;height:13px;border-radius:999px;overflow:hidden;border:1px solid var(--line);margin:9px 0 5px}
+.mlSplit i{display:block;height:100%}.mlSplit .up{background:var(--up)}.mlSplit .dn{background:var(--down)}
+.mlPriceBar{position:relative;height:20px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:rgba(0,0,0,.4);margin:7px 0 4px}
+.mlPriceBar .gz{position:absolute;left:0;top:0;bottom:0;background:rgba(46,230,168,.38);width:0%}
+.mlPriceBar .hz{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(246,196,83,.35) 0 6px,transparent 6px 12px)}
+.mlPriceBar .mk{position:absolute;top:0;bottom:0;width:3px;background:#fff}.mlPriceBar .mk.ask{background:var(--warn)}
+.mlScale{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;color:var(--mut);font-family:'IBM Plex Mono',monospace}
+.mlTiles3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.mlTiles3 .tile{padding:10px 7px;text-align:left}
+.mlTiles3 .tile .val{font-size:clamp(14px,4.2vw,19px);overflow-wrap:anywhere;line-height:1.2}
+.mlTiles3 .tile .note{font-size:11px;color:var(--mut);line-height:1.45;margin-top:3px;overflow-wrap:anywhere}
+@media(max-width:380px){.mlTiles3{grid-template-columns:repeat(2,minmax(0,1fr))}.mlBall,.mlBall .mlBallImg,.mlBall img{width:74px;height:74px}}
+.mlTickerTop{display:flex;justify-content:space-between;gap:10px;align-items:baseline;min-width:0}
+.mlTickerSpot{font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:clamp(20px,6vw,28px);color:#efe3cb;text-align:right;overflow-wrap:anywhere}
+.mlTapeBar{display:flex;height:13px;border-radius:999px;overflow:hidden;border:1px solid var(--line);margin:8px 0}
+.mlTapeBar i{display:block;height:100%}.mlTapeBar .buy{background:var(--up)}.mlTapeBar .sell{background:var(--down);flex:1}
+.mlChips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.mlChip{border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:700;color:var(--mut);overflow-wrap:anywhere}
+.mlChip.done{color:var(--up);border-color:rgba(46,230,168,.55)}
+.mlChip.missed{color:var(--warn);border-color:rgba(246,196,83,.6)}
+.d-more .card{padding:15px}
+.d-more h2{font-size:19px;letter-spacing:.09em;text-transform:uppercase}
 </style></head><body data-mode="quick">
 <header>
 <div class="headRow"><div class="headMark"><img src="ball.png" alt="The Prophet crystal ball"></div>
@@ -290,15 +330,38 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
 
 <!-- MORE -->
 <div class="d-more">
- <div class="card"><h2>⚠ Warnings &amp; freshness</h2><div id="staleAlarm"></div>
+ <div class="card"><h2>⚠ Warnings &amp; freshness</h2>
+  <div class="mlWarnStrip liveOnly" id="mlMissed">Checkpoint status loading…</div>
+  <div id="staleAlarm"></div>
+  <div class="mlFresh liveOnly" id="mlFresh">Freshness loading…</div>
   <div class="small" id="feedStatus">Feeds: —</div>
-  <div class="small mut">Stale &gt;10s greys the call. Silence is not safety; a missing feed is not a signal.</div></div>
- <div class="card liveOnly"><h2>Decision</h2>
-  <div class="big" id="spDecision2">—</div>
-  <div class="heroCall" id="heroCall">Waiting on the next print.</div>
+  <div class="small mut">What does the model believe, how strong is the evidence, is the price worth acting on — answered below, in that order. Stale &gt;10s greys the call. Silence is not safety; a missing feed is not a signal. Missed checkpoints stay labeled MISSED, never backfilled.</div></div>
+ <div class="card liveOnly"><div class="mlHead"><h2>1 · Decision — final · paper only</h2><span class="sub" id="mlCloses">closes —</span></div>
+  <div class="mlLiveRow"><span class="livePill">● LIVE</span><span class="sub" id="mlLiveMeta">model snapshot loading…</span></div>
+  <div class="mlDecisionGrid"><div class="mlDecisionMain">
+   <div class="mlVerdict" id="mlVerdict">—</div>
+   <div class="mlLean" id="mlLean">LEAN —</div>
+   <div class="sub" id="mlGradeLine">Grade —</div>
+   <div class="small" id="mlLiveLean">Live lean loading…</div>
+  </div><div class="mlBall"><div class="mlBallImg"><img src="ball.png" alt="The Prophet crystal ball"><div class="mlBallPct" id="mlBallPct">—</div></div><div class="sub" id="mlBallLab">lean</div></div></div>
+  <div class="mlSplit"><i class="up" id="mlSplitUp" style="width:50%"></i><i class="dn" id="mlSplitDn" style="width:50%"></i></div>
   <div class="small" id="readSentence">—</div>
+  <div class="big" id="spDecision2" style="display:none">—</div>
+  <div class="heroCall" id="heroCall" style="display:none">Waiting on the next print.</div>
   <div><span class="decision" id="decision">WAITING</span> <span class="tag" id="edgeTag">price discipline on</span></div>
   <div class="big" id="callLine" style="font-size:18px">—</div>
+  <h3>Price discipline · <span id="mlPriceSide">—</span></h3>
+  <div class="small" id="mlPriceLine">Ask vs max loading…</div>
+  <div class="mlPriceBar"><div class="gz" id="mlGreenZone"></div><div class="hz" id="mlHatch"></div><div class="mk" id="mlMaxMark"></div><div class="mk ask" id="mlAskMark"></div></div>
+  <div class="mlScale"><span>0¢</span><span>acceptable zone</span><span>white = max entry</span><span>hatched = overpay</span><span>100¢</span></div>
+  <div class="sub mono" id="mlPriceLab">MAX — · ASK — · required edge ≥5¢ after fees</div>
+  <details class="small"><summary>How these probabilities work</summary><div class="mut">Frozen v1.4.1 on live price/time/odds/flow — not a new call each tick. Official probabilities, checks and recommendation stay on the snapshot; the live lean can move first. NO TRADE is not no direction: direction and price are different questions.</div></details>
+  <div class="mlTiles3">
+   <div class="tile"><div class="lab">DIRECTIONAL</div><div class="val" id="mlTileDir">—</div><div class="note" id="mlTileDirNote">lean + grade</div></div>
+   <div class="tile"><div class="lab">DATA QUALITY</div><div class="val" id="mlTileData">—</div><div class="note" id="mlTileDataNote">feed freshness</div></div>
+   <div class="tile"><div class="lab">EXECUTION</div><div class="val" id="mlTileExec">—</div><div class="note" id="mlTileExecNote">ask vs max · EV</div></div>
+  </div>
+  <div class="small mut">Grade is evidence strength only — direction, data and execution are three different things, and NO TRADE can come from any of them.</div>
   <div class="row"><span>Grade (evidence quality)</span><b id="grade">—</b></div>
   <div class="row"><span>Flip risk</span><b id="flip">—</b></div>
   <div class="row"><span>Buyers vs sellers</span><b id="flow">—</b></div>
@@ -306,49 +369,70 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
   <div class="row"><span>EV after fees</span><b id="ev">—</b></div>
   <div class="warnbox"><b>One Thing to Watch:</b> <span id="oneThing">—</span></div>
  </div>
- <div class="card liveOnly"><h2>Live Ticker · spot vs target</h2>
-  <h3>Contract price action · Yes / No ask <span class="tag">display-only · zero weight</span></h3>
-  <canvas id="gfContractChart" class="contract" width="700" height="260"></canvas>
-  <div class="row small"><span class="good">— Yes ask</span><b id="gfContractLab">collecting while open…</b><span class="bad">— No ask</span></div>
-  <canvas id="contractChart" class="contract" width="700" height="260"></canvas>
-  <div class="small mut" id="contractNote">Leading-side ask sampled while open — actual Kalshi price, not model probability.</div>
+ <div class="card liveOnly"><div class="mlTickerTop"><h2>✦ Live Ticker</h2><div class="mlTickerSpot" id="mlTickerSpot">—</div></div>
+  <div class="sub" id="mlTickerMeta">spot vs target · BRTI approximation — not official BRTI</div>
+  <div class="small" id="mlTickerDist">Distance loading…</div>
+  <div class="winBar"><i id="windowProgress"></i></div>
+  <div class="row small mut"><span id="progressElapsed">window progress —</span><span id="progressLeft">— remaining</span></div>
+  <div class="small warn" id="mlFinalNote"></div>
   <div class="row"><span>BTC est. (BRTI approx)</span><b id="stripSpot">—</b></div>
   <div class="row"><span>Target (floor_strike)</span><b id="stripTarget">—</b></div>
   <div class="row"><span>Distance</span><b id="stripDist">—</b></div>
   <div class="sub"><span id="stripDistNote">vs target</span> · <span id="stripWindow">window —</span> · <span id="stripLeft">—</span> left</div>
-  <div class="winBar"><i id="windowProgress"></i></div>
-  <div class="row small mut"><span id="progressElapsed">window progress —</span><span id="progressLeft">— remaining</span></div>
+  <h3>Contract price action · Yes / No ask <span class="tag">display-only · zero weight</span></h3>
+  <canvas id="gfContractChart" class="contract" width="700" height="260"></canvas>
+  <div class="row small"><span class="good">— Yes ask</span><b id="gfContractLab">collecting while open…</b><span class="bad">— No ask</span></div>
+  <canvas id="contractChart" class="contract" width="700" height="260"></canvas>
+  <div class="small mut" id="contractNote">Leading-side ask sampled while open — actual Kalshi price, not model probability. Amber dashed = max entry. Seeded while open only, never backfilled.</div>
  </div>
- <div class="card liveOnly"><h2>Live Tape · buyers &amp; sellers <span class="tag">display-only · zero weight</span></h2>
+ <div class="card liveOnly"><div class="mlHead"><h2>✦ Live Tape · buyers &amp; sellers</h2><span class="tag">display-only · zero weight</span></div>
+  <div class="small" id="mlTapeSummary">Tape loading…</div>
+  <div class="mlTapeBar"><i class="buy" id="mlTapeBuy" style="width:50%"></i><i class="sell" id="mlTapeSell"></i></div>
   <div id="tape" class="small">—</div>
-  <div class="small mut">Multi-venue aggregate (Coinbase/Kraken/Bitstamp/Gemini/Binance US). Not aggr.trade.</div></div>
- <div class="card liveOnly"><h2>Risk &amp; Market</h2>
-  <div class="tiles">
-   <div class="tile"><div class="lab">MAX WORTH PAYING</div><div class="val" id="rrMax" style="font-size:18px">—</div></div>
-   <div class="tile"><div class="lab">EV AT ASK</div><div class="val" id="rrEv" style="font-size:18px">—</div></div>
-   <div class="tile"><div class="lab">TARGET</div><div class="val" id="target" style="font-size:18px">—</div></div>
-   <div class="tile"><div class="lab">FLIP NEEDS</div><div class="val" id="flipneeds" style="font-size:14px">—</div></div>
+  <div class="small mut">Our own aggregate of public feeds (Coinbase/Kraken/Bitstamp/Gemini/Binance US) — not aggr.trade, not a prediction. A big print is context, watching is not acting. Zero model weight.</div></div>
+ <div class="card liveOnly"><h2>2 · Risk &amp; 3 · Market</h2>
+  <div class="mlTiles3">
+   <div class="tile"><div class="lab">SPOT · LIVE</div><div class="val" id="mlRiskSpot">—</div><div class="note">BRTI approx, not official</div></div>
+   <div class="tile"><div class="lab">TARGET</div><div class="val" id="target" style="font-size:16px">—</div><div class="note">official via Kalshi</div></div>
+   <div class="tile"><div class="lab">DISTANCE</div><div class="val" id="mlRiskDist">—</div><div class="note">above / below target</div></div>
+   <div class="tile"><div class="lab">TIME LEFT</div><div class="val" id="mlRiskTime">—</div><div class="note" id="mlRiskMinute">minute — of 15</div></div>
+   <div class="tile"><div class="lab">FLIP RISK · LIVE</div><div class="val" id="mlRiskFlip">—</div><div class="note">gate ≤35%</div></div>
+   <div class="tile"><div class="lab">FLOW · LIVE</div><div class="val" id="mlRiskFlow">—</div><div class="note">buyers vs sellers</div></div>
+   <div class="tile"><div class="lab">YES / NO ASK</div><div class="val" id="mlRiskOdds">—</div><div class="note">Kalshi odds live</div></div>
+   <div class="tile"><div class="lab">MAX WORTH PAYING</div><div class="val" id="rrMax" style="font-size:16px">—</div><div class="note">never lowered to force a trade</div></div>
+   <div class="tile"><div class="lab">EV AT ASK</div><div class="val" id="rrEv" style="font-size:16px">—</div><div class="note">after fees, per contract</div></div>
+   <div class="tile"><div class="lab">FLIP NEEDS</div><div class="val" id="flipneeds" style="font-size:14px">—</div><div class="note">move to cross target</div></div>
+   <div class="tile"><div class="lab">ASK-GAP CLOCK</div><div class="val" id="askgap" style="font-size:14px">—</div><div class="note">research context, zero weight</div></div>
+   <div class="tile"><div class="lab">REVERSAL</div><div class="val" id="mlRiskReversal">—</div><div class="note">advisory only, never rewrites original</div></div>
   </div>
   <div class="row"><span>Distance to target</span><b id="railDistance">—</b></div>
   <div class="small mut" id="railTarget">target —</div>
+  <div class="small" id="mlModelVsMarket">Model vs market loading…</div>
   <div class="sub">Ring: <span id="ringTime">—</span> left</div>
   <svg width="0" height="0" style="position:absolute"><circle id="ringArc" r="42" stroke-dasharray="264"/></svg>
-  <h3>Checkpoint chips</h3><div id="signalsList" class="small">Minute 1 / 3 / 5 / 7 while open. Missed = missed.</div>
-  <div class="row"><span>Ask-gap clock</span><b id="askgap">—</b></div>
-  <div class="small mut">Ask gap widens by checkpoint (~16.2¢ min 1 → ~61.9¢ min 11). Research context, zero weight.</div>
+  <h3>Checkpoint chips</h3><div class="mlChips" id="mlChips"><span class="mlChip">min 1 —</span><span class="mlChip">min 3 —</span><span class="mlChip">min 5 —</span><span class="mlChip">min 7 —</span></div>
+  <div id="signalsList" class="small">Minute 1 / 3 / 5 / 7 while open. Missed = missed.</div>
+  <div class="small mut">Telemetry, book and projected path in Full detail §2. Checkpoints are not independent samples.</div>
  </div>
- <div class="card liveOnly"><h2>Reasoning · top clusters</h2><div id="spReasoning" class="small">—</div>
+ <div class="card liveOnly"><h2>4 · Reasoning — why the model believes this</h2>
+  <div id="spReasoning" class="small">—</div>
+  <div class="small mut">Clusters, not indicators — correlated signals counted once. Separate from price: beating the market price is the bar, not just being right.</div>
   <h3 id="whyTitle">Why</h3><div id="why" class="check"></div></div>
- <div class="card"><h2>✦ Prophecies Fulfilled</h2>
+ <div class="card"><div class="mlHead"><h2>5 · Prophecies Fulfilled</h2><span class="sub">historical · settled records don't tick</span></div>
   <div class="sub" id="snapTime">Snapshot loading…</div>
-  <div class="tiles">
-   <div class="tile"><div class="lab">RECORD</div><div class="val" id="recRecord" style="font-size:20px">—</div></div>
-   <div class="tile"><div class="lab">EVIDENCE</div><div class="val" id="recEvidence" style="font-size:16px">—</div></div>
-   <div class="tile"><div class="lab">BRIER / ECE</div><div class="val" id="recBrier" style="font-size:16px">—</div></div>
-   <div class="tile"><div class="lab">$5 BOOK</div><div class="val" id="book5" style="font-size:14px">—</div></div>
+  <div class="mlTiles3">
+   <div class="tile"><div class="lab">OVERALL RECORD</div><div class="val" id="recRecord" style="font-size:17px">—</div><div class="note">graded windows, lifetime</div></div>
+   <div class="tile"><div class="lab">$5 BOOK OVERALL</div><div class="val" id="book5" style="font-size:13px">—</div><div class="note">every call, paper</div></div>
+   <div class="tile"><div class="lab">PREDICTION EVIDENCE</div><div class="val" id="recEvidence" style="font-size:15px">—</div><div class="note">distinct graded windows</div></div>
+   <div class="tile"><div class="lab">BRIER / ECE</div><div class="val" id="recBrier" style="font-size:15px">—</div><div class="note">calibration, lower is better</div></div>
+   <div class="tile"><div class="lab">DISCIPLINED</div><div class="val" id="mlDiscBook">—</div><div class="note">gates passed only, paper</div></div>
+   <div class="tile"><div class="lab">SHADOW EV+ BOOK</div><div class="val" id="mlShadowBook">—</div><div class="note">prospective paper research only</div></div>
+   <div class="tile"><div class="lab">PREVIOUS WINDOW</div><div class="val" id="recPrev" style="font-size:12px">—</div><div class="note">official settlement grades</div></div>
+   <div class="tile"><div class="lab">MODEL</div><div class="val" id="mlModelVer">v1.4.1 frozen</div><div class="note">observation phase, no tweaks</div></div>
+   <div class="tile"><div class="lab">RECORD SOURCE</div><div class="val" id="mlRecordSrc" style="font-size:13px">snapshot</div><div class="note">backend ledger governs</div></div>
   </div>
-  <div class="row"><span>Previous settled window</span><b id="recPrev">—</b></div>
-  <button class="act" data-goto="full">Show full detail →</button>
+  <div class="small mut">Prediction ≠ purchase. Overall record counts every graded window; the $5 book is paper sizing on every call, disciplined is gates-passed only — three separate scoreboards, never blended.</div>
+  <button class="act" data-goto="full">Show full detail — tickers, charts, ledger, health, research →</button>
  </div>
 </div>
 
@@ -1661,4 +1745,5 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 <script src="grok-features.js"></script>
 <!-- Grok chart section (display only). Reversible: remove this line. -->
 <script src="grok-chart.js"></script>
+<script src="more-space.js"></script>
 </body></html>
