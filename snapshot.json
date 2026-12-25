@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T14:16:27.819971+00:00",
+ "generated_at": "2026-12-25T15:40:38.344661+00:00",
  "source": "backend Prophet ledger-derived files (read-only snapshot; backend is source of truth)",
  "model": {
   "version": "1.4.1",
@@ -9,23 +9,23 @@
   "calibration_candidate": "checkpoint_calibration REJECTED at 150 windows; closed, no rescue/modify/promote"
  },
  "record": {
-  "right": 195,
-  "wrong": 133,
-  "win_pct": 59.5,
-  "evidence_windows": 328,
-  "brier": 0.2361,
-  "ece": 0.022,
+  "right": 313,
+  "wrong": 204,
+  "win_pct": 60.5,
+  "evidence_windows": 517,
+  "brier": 0.2329,
+  "ece": 0.0342,
   "mean_confidence_pct": 57.3,
-  "calibration_n_distinct_windows": 332,
-  "previous_window": "9:00-9:15 AM UP 56.1% -> UP (right)"
+  "calibration_n_distinct_windows": 520,
+  "previous_window": "10:15-10:30 AM UP 60.8% -> UP (right)"
  },
  "five_dollar_book": {
-  "settled_trades": 328,
-  "wins": 195,
-  "losses": 133,
-  "win_rate_pct": 59.5,
-  "pnl_usd": 13.93,
-  "roi_on_spent_pct": 0.9,
+  "settled_trades": 517,
+  "wins": 313,
+  "losses": 204,
+  "win_rate_pct": 60.5,
+  "pnl_usd": 57.16,
+  "roi_on_spent_pct": 2.4,
   "pending_trades": 1
  },
  "disciplined_book": {
@@ -38,72 +38,66 @@
  },
  "shadow_looser_prospective": {
   "note": "Prospective paper research only. Pre-start in-sample backtest is NOT evidence and is not shown.",
-  "prospective_windows": 135,
   "variants": {
    "all_no_discipline": {
-    "trades": 135,
-    "wins": 77,
-    "losses": 58,
-    "pnl": -17.53,
-    "spent": 634.53,
-    "roi_pct": -2.8,
-    "avg_ask_c": 57.5
+    "trades": 327,
+    "wins": 197,
+    "losses": 130,
+    "pnl": 26.53,
+    "spent": 1535.47,
+    "roi_pct": 1.7,
+    "avg_ask_c": 57.8
    },
    "ev_positive": {
-    "trades": 33,
-    "wins": 21,
-    "losses": 12,
-    "pnl": 28.48,
-    "spent": 156.52,
-    "roi_pct": 18.2,
-    "avg_ask_c": 53.2
+    "trades": 85,
+    "wins": 55,
+    "losses": 30,
+    "pnl": 80.03,
+    "spent": 403.97,
+    "roi_pct": 19.8,
+    "avg_ask_c": 52.5
    },
    "conf55_ev_positive": {
-    "trades": 19,
-    "wins": 11,
-    "losses": 8,
-    "pnl": -1.29,
-    "spent": 89.29,
-    "roi_pct": -1.4,
-    "avg_ask_c": 56.6
+    "trades": 48,
+    "wins": 33,
+    "losses": 15,
+    "pnl": 46.59,
+    "spent": 227.41,
+    "roi_pct": 20.5,
+    "avg_ask_c": 55.6
    },
    "ask_max_plus5_conf55": {
-    "trades": 16,
-    "wins": 9,
-    "losses": 7,
-    "pnl": -2.15,
-    "spent": 75.15,
-    "roi_pct": -2.9,
-    "avg_ask_c": 55.4
+    "trades": 43,
+    "wins": 29,
+    "losses": 14,
+    "pnl": 38.59,
+    "spent": 203.41,
+    "roi_pct": 19.0,
+    "avg_ask_c": 55.1
    },
    "current_gates_approx": {
-    "trades": 2,
-    "wins": 2,
+    "trades": 5,
+    "wins": 5,
     "losses": 0,
-    "pnl": 5.47,
-    "spent": 9.53,
-    "roi_pct": 57.4,
-    "avg_ask_c": 62.0
+    "pnl": 15.54,
+    "spent": 23.46,
+    "roi_pct": 66.2,
+    "avg_ask_c": 58.6
    }
   }
  },
  "prophet2": {
-  "phase": "Phase 1 \u2014 Data Recorder only",
+  "phase": "Phase 1 \u2014 Data Recorder only (confirmatory soak)",
   "probabilities": null,
-  "note": "No probabilities \u2014 recorder only. Shadow challenger; earns permission through evidence.",
-  "heartbeat_ts": "2026-12-23T14:16:19.741471Z",
-  "storage_bytes": 273525360,
+  "note": "No probabilities \u2014 recorder only. Original soak REJECTED 2026-12-25 (acceptance not met); confirmatory soak live since 2026-12-25 03:42:51 ET in prophet2-confirm/, same bar, read-only check Mon 2026-12-28 09:00 ET. No freeze/evaluation/acceptance without owner go.",
+  "status_note": "Confirmatory soak running since Dec 25 03:42 ET \u2014 verified hours/windows at Dec 28 09:00 ET check",
+  "recorded_hours_verified": null,
+  "windows_settled_seq": null,
+  "heartbeat_ts": null,
+  "storage_bytes": null,
   "storage_cap_bytes": 60000000000,
   "storage_cap_note": "60 GB ceiling is guard/permission-enforced only on this host, not externally enforced (accepted residual risk).",
-  "windows_settled_seq": 146,
-  "missed_seq": 76,
-  "venue_ticks_seq": 386536,
-  "kalshi_book_seq": 93800,
-  "health_seq": 13232,
-  "soak_requirement": ">=72 recorded hours AND >=250 windows, 12 acceptance tests, Drive restore/replay drill, owner sign-off",
-  "recorded_hours_verified": 25.73,
-  "recorded_hours_verified_at": "2026-12-22 evening ET interim check (TIME OWED)",
-  "windows_verified_at_interim": 104,
-  "acceptance_check": "2026-12-24 ~20:05 ET (reports only; nothing passes without owner sign-off)"
+  "missed_seq": null,
+  "soak_requirement": ">=72 recorded hours AND >=250 windows, 12 acceptance tests, complete full-population restore/replay drill, owner sign-off"
  }
 }

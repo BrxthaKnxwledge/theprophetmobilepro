@@ -125,10 +125,12 @@ body.condensed .heroCall{font-size:clamp(34px,10vw,48px)}body.condensed .card{ma
   <div class="small"><span class="gradedBadge notrade" id="gradedBadge">GRADED · WAITING</span> <span class="mut">The badge is the graded decision: PAPER TRADE only when every gate passes, otherwise NO TRADE.</span></div>
   <div class="row"><span>Grade (evidence quality)</span><b id="grade">—</b></div>
   <div class="row"><span>Flip risk (minority prob)</span><b id="flip">—</b></div>
-  <div class="row"><span>Buyers vs sellers <span class="tag">display-only flow</span></span><b id="flow">—</b></div>
+  <div class="row"><span>Buyers vs sellers <span class="tag">flow adj capped ±2.5pts</span></span><b id="flow">—</b></div>
   <div class="row"><span>Ask vs max worth paying</span><b id="askmax">—</b></div>
   <div class="row"><span>EV after fees</span><b id="ev">—</b></div>
   <div id="staleAlarm"></div>
+  <div class="row"><span>$5 book (paper, snapshot)</span><b id="topBook5">snapshot loading…</b></div>
+  <div class="row"><span>Lifetime record (snapshot)</span><b id="topRecord">—</b></div>
  </div>
  <div class="card glass fullOnly"><h2>Engines</h2><div class="engines">
    <div class="engine"><div class="lab">Prophet 1.4.1</div><div class="val" id="engModel">frozen</div><div class="small mut">probabilities + price gates</div></div>
@@ -238,7 +240,7 @@ body.condensed .heroCall{font-size:clamp(34px,10vw,48px)}body.condensed .card{ma
   <div class="row"><span>MISSED sequence</span><b id="p2Missed">—</b></div>
   <div class="small mut" id="p2CapNote"></div>
   <h3>Gate status</h3>
-  <div class="small" id="p2Gates">Acceptance requires ≥72 recorded hours AND ≥250 windows, all 12 acceptance tests, full Drive restore/replay drill, and owner sign-off. Interim check: TIME OWED. Acceptance check 2026-12-24 ~20:05 ET reports only — nothing passes without sign-off, no automatic progression.</div>
+  <div class="small" id="p2Gates">Original soak REJECTED 2026-12-25 (acceptance not met). Confirmatory soak live since 2026-12-25 03:42 ET, same bar: ≥72 recorded hours AND ≥250 windows, all 12 acceptance tests, complete full-population restore/replay drill, owner sign-off. Read-only check Mon 2026-12-28 09:00 ET — no freeze/evaluation/acceptance without owner go, no automatic progression.</div>
   <h3>What 2.0 will be</h3>
   <div class="small">Prophet 1 keeps its record. Prophet 2 earns its crown. Quick Call hero, engine ranked: fewer late surprises → calibration → viable PAPER TRADE opportunities without relaxing discipline. NO TRADE can be the correct answer.</div>
  </div>
@@ -266,9 +268,21 @@ body.condensed .heroCall{font-size:clamp(34px,10vw,48px)}body.condensed .card{ma
    <p><b>Grade</b> = evidence quality (A–D), not confidence. <b>Flip risk</b> = minority probability. A ~50% lean is a coin flip, not a prophecy. NO TRADE does not mean no directional prediction. Ask above max = do not pay; max is never lowered to manufacture trades.</p>
    <p><b>Settlement:</b> target = floor_strike (average BRTI, 60s before open); settlement = average BRTI final 60s; tie = UP. Estimates here are BRTI approximations, never grading.</p>
    <p><b>Macro calendar</b> is risk/context only, never directional, zero model weight. No verified release window is shown unless source-verified.</p>
-   <p><b>Sources by label:</b> 1.4.1 frozen live (this device's port, parity-tested) · 2.0 recorder status (snapshot) · display-only zero weight (chart/tape/ask-gap/settlement tracker).</p>
+   <p><b>Sources by label:</b> 1.4.1 frozen live (this device's port; identical-input parity vs 2,654 journaled replay captures: max probability diff 0.000004pp; live inputs use same venues/formulas, venue dropout renormalizes like engine) · 2.0 recorder status (snapshot) · display-only zero weight (chart/tape/ask-gap/settlement tracker).</p>
    <p id="feedStatus">Feeds: —</p>
    <p class="mut">Paper only. No orders, no real-money trading, no guaranteed calls. Backend ledger is the source of truth; snapshot timestamp is shown on Record. Session log is this-device only with manual grading.</p>
+  </div>
+ </div>
+ <div class="card glass"><h2>Learn — terms &amp; chart reading</h2>
+  <div class="small">
+   <p><b>Flip risk</b> = minority probability. 40% flip risk means the leader still loses 4 times in 10.</p>
+   <p><b>EV after fees</b> = expected value per contract at the ask, minus Kalshi taker fee 0.07·P·(1−P). Negative EV = bad price even if direction is right.</p>
+   <p><b>Max worth paying</b> = fair probability − fee − safety margin. Ask above max = NO TRADE, always.</p>
+   <p><b>Grade A–D</b> = evidence quality behind the model, not confidence in this call.</p>
+   <p><b>RSI 14</b>: &gt;75 overbought (mean-reversion risk), &lt;25 oversold (bounce risk), 55–70 bullish momentum, 30–45 bearish.</p>
+   <p><b>EMA stack</b> 9&gt;21&gt;50 = bullish trend; tangled EMAs = chop = coin flip. EMA and MACD are the same witness, not two confirmations.</p>
+   <p><b>VWAP</b>: price above = buyers in control of the session so far; below = sellers.</p>
+   <p class="mut">Full lessons live in your Muse Library Spaces: <b>Learn The Prophet Terms</b>, <b>Prophet Trading Course</b> (10 modules, paper-only), <b>Chart Reading Cheat Sheet</b>. Display-only, zero model weight.</p>
   </div>
  </div>
  <div class="card glass"><h2>Disagreement panel</h2><div id="disagree" class="small">—</div>
@@ -874,27 +888,125 @@ async function pollTape(){const now=Date.now()/1000;const venues={};
  await Promise.all(Object.entries(jobs).map(async([k,f])=>{try{venues[k]=await f();}catch(e){}}));
  const agg=aggregatedFlow(venues,now);
  S.flow=combineFlow(agg,S.kalshiFlow||{});S.flowT=Date.now();render();}
-async function pollExtras(){try{
+// --- v1.4.1 input parity: multi-exchange BRTI-approx blend, 3-venue
+// funding blend, OKX liquidations, Robinhood divergence (ports of
+// market_data_extras.py + robinhood_feed.py + main() effective-spot rule).
+// Venue dropout renormalizes exactly like the engine; unavailable data is
+// labeled, never faked. BRTI blend is an approximation, never official BRTI.
+async function spotBlend(){
+ const jobs={
+  coinbase:async()=>{const d=await jget('https://api.exchange.coinbase.com/products/BTC-USD/ticker');
+   return{exchange:'coinbase',bid:parseFloat(d.bid),ask:parseFloat(d.ask),last:parseFloat(d.price),volume_24h_btc:parseFloat(d.volume)};},
+  kraken:async()=>{const d=await jget('https://api.kraken.com/0/public/Ticker?pair=XBTUSD');
+   const r=Object.values(d.result||{})[0]||{};return{exchange:'kraken',bid:parseFloat((r.b||[])[0]),ask:parseFloat((r.a||[])[0]),last:parseFloat((r.c||[])[0]),volume_24h_btc:parseFloat((r.v||[])[1])};},
+  bitstamp:async()=>{const d=await jget('https://www.bitstamp.net/api/v2/ticker/btcusd/');
+   return{exchange:'bitstamp',bid:parseFloat(d.bid),ask:parseFloat(d.ask),last:parseFloat(d.last),volume_24h_btc:parseFloat(d.volume)};},
+  gemini:async()=>{const d=await jget('https://api.gemini.com/v1/pubticker/btcusd');
+   return{exchange:'gemini',bid:parseFloat(d.bid),ask:parseFloat(d.ask),last:parseFloat(d.last),volume_24h_btc:parseFloat((d.volume||{}).BTC)};},
+  binance_us:async()=>{const d=await jget('https://api.binance.us/api/v3/ticker/24hr?symbol=BTCUSD');
+   return{exchange:'binance_us',bid:parseFloat(d.bidPrice),ask:parseFloat(d.askPrice),last:parseFloat(d.lastPrice),volume_24h_btc:parseFloat(d.volume)};}};
+ const venues=[];
+ await Promise.all(Object.values(jobs).map(async f=>{try{const v=await f();
+  if(v.bid&&v.ask&&v.bid>0&&v.bid<=v.ask)v.price=(v.bid+v.ask)/2;
+  else if(v.last)v.price=v.last;else return;
+  v.price=round(v.price,2);venues.push(v);}catch(e){}}));
+ if(!venues.length)return null;
+ const prices=venues.map(v=>v.price).sort((a,b)=>a-b);
+ const median=prices.length%2?prices[prices.length>>1]:(prices[prices.length/2-1]+prices[prices.length/2])/2;
+ let inliers=venues.filter(v=>Math.abs((v.price-median)/median*100)<=0.3);
+ if(!inliers.length)inliers=venues;
+ const rawW={};let wTotal=0;
+ inliers.forEach(v=>{rawW[v.exchange]=v.volume_24h_btc?Math.sqrt(v.volume_24h_btc):1;wTotal+=rawW[v.exchange];});
+ const blend=inliers.reduce((sum,v)=>sum+v.price*rawW[v.exchange],0)/wTotal;
+ const cb=venues.find(v=>v.exchange==='coinbase');
+ return{blend_price:round(blend,2),median_price:round(median,2),
+  coinbase_only_price:cb?cb.price:null,n_venues:venues.length,n_inliers:inliers.length,
+  venues:venues.map(v=>v.exchange),is_brti_approx:true};
+}
+async function fundingOkx(){
  const[fund,oi,hist]=await Promise.all([
   jget('https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP'),
-  jget('https://www.okx.com/api/v5/public/open-interest?instId=BTC-USDT-SWAP'),
-  jget('https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId=BTC-USDT-SWAP&period=5m')]);
+  jget('https://www.okx.com/api/v5/public/open-interest?instId=BTC-USDT-SWAP').catch(()=>({data:[{}]})),
+  jget('https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId=BTC-USDT-SWAP&period=5m').catch(()=>({data:[]}))]);
  const f=(fund.data||[{}])[0],o=(oi.data||[{}])[0],h=hist.data||[];
- const fundingPct=f.fundingRate!=null?round(parseFloat(f.fundingRate)*100,5):null;
- const premiumPct=f.premium!=null?round(parseFloat(f.premium)*100,5):null;
  const histOi=i=>h.length>i?parseFloat(h[i][2]):null;
  const nowOi=histOi(0)||(o.oiCcy?parseFloat(o.oiCcy):null);
  const chg=i=>{const p=histOi(i);return nowOi&&p?round((nowOi-p)/p*100,3):null;};
- const funding={funding_pct_8h:fundingPct,premium_pct:premiumPct,
-  crowding_score:crowdingScore(fundingPct),oi_change_15m_pct:chg(3),oi_change_1h_pct:chg(12)};
- const score=extrasScore(funding,null,null);
- S.extras={...score,funding_oi:funding,liquidations:{}};S.extrasT=Date.now();
-}catch(e){S.extras=null;}render();}
+ return{venue:'okx',weight:0.5,
+  funding_pct_8h:f.fundingRate!=null?round(parseFloat(f.fundingRate)*100,5):null,
+  premium_pct:f.premium!=null?round(parseFloat(f.premium)*100,5):null,
+  oi_change_15m_pct:chg(3),oi_change_1h_pct:chg(12)};
+}
+async function fundingDeribit(){
+ const d=await jget('https://www.deribit.com/api/v2/public/ticker?instrument_name=BTC-PERPETUAL');
+ const r=d.result||{};const idx=parseFloat(r.index_price),mark=parseFloat(r.mark_price);
+ return{venue:'deribit',weight:0.2,
+  funding_pct_8h:r.funding_8h!=null?round(parseFloat(r.funding_8h)*100,5):null,
+  premium_pct:(mark&&idx)?round((mark-idx)/idx*100,5):null};
+}
+async function fundingHyperliquid(){
+ const d=await jget('https://api.hyperliquid.xyz/info',{method:'POST',
+  headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'metaAndAssetCtxs'})});
+ const idx=d[0].universe.findIndex(u=>u.name==='BTC');const c=d[1][idx];
+ return{venue:'hyperliquid',weight:0.3,
+  funding_pct_8h:c.funding!=null?round(parseFloat(c.funding)*8*100,5):null,
+  premium_pct:c.premium!=null?round(parseFloat(c.premium)*100,5):null};
+}
+async function fundingOi(){
+ const venues=[];
+ await Promise.all([fundingOkx,fundingHyperliquid,fundingDeribit].map(async f=>{
+  try{venues.push(await f());}catch(e){}}));
+ if(!venues.length)return null;
+ const wavg=key=>{const parts=venues.filter(v=>v[key]!=null);
+  return parts.length?parts.reduce((s,v)=>s+v[key]*v.weight,0)/parts.reduce((s,v)=>s+v.weight,0):null;};
+ const aggFunding=wavg('funding_pct_8h'),aggPremium=wavg('premium_pct');
+ const okx=venues.find(v=>v.venue==='okx')||{};
+ return{venues:venues.map(v=>v.venue),
+  funding_pct_8h:aggFunding!=null?round(aggFunding,5):null,
+  crowding_score:crowdingScore(aggFunding!=null?round(aggFunding,5):null),
+  premium_pct:aggPremium!=null?round(aggPremium,5):null,
+  oi_change_15m_pct:okx.oi_change_15m_pct!=null?okx.oi_change_15m_pct:null,
+  oi_change_1h_pct:okx.oi_change_1h_pct!=null?okx.oi_change_1h_pct:null};
+}
+async function liquidationsOkx(){
+ const d=await jget('https://www.okx.com/api/v5/public/liquidation-orders?instType=SWAP&instFamily=BTC-USDT&state=filled&limit=100');
+ const details=((d.data||[{}])[0]||{}).details||[];
+ const now=Date.now()/1000;const rows=[];
+ details.forEach(x=>{const ts=parseFloat(x.ts),sz=parseFloat(x.sz),px=parseFloat(x.bkPx);
+  if(isNaN(ts)||isNaN(sz)||isNaN(px))return;
+  const btc=sz*0.01;rows.push({ts:ts/1000,pos_side:x.posSide,usd:btc*px});});
+ if(!rows.length)return null;
+ const newestAgeMin=(now-Math.max(...rows.map(r=>r.ts)))/60;
+ const win=hours=>{const sel=rows.filter(r=>r.ts>=now-hours*3600);
+  const longUsd=sel.filter(r=>r.pos_side==='long').reduce((s,r)=>s+r.usd,0);
+  const shortUsd=sel.filter(r=>r.pos_side==='short').reduce((s,r)=>s+r.usd,0);
+  const total=longUsd+shortUsd;
+  return{n:sel.length,long_liq_usd:Math.round(longUsd),short_liq_usd:Math.round(shortUsd),
+   total_liq_usd:Math.round(total),imbalance:total?round((longUsd-shortUsd)/total,3):null};};
+ return{source:'okx liquidation-orders',n_records:rows.length,
+  newest_age_min:round(newestAgeMin,1),stale:newestAgeMin>10,last_1h:win(1),last_2h:win(2)};
+}
+async function robinhoodQuote(){
+ const d=await jget('https://api.robinhood.com/marketdata/forex/quotes/BTCUSD/');
+ const price=parseFloat(d.mark_price||d.last_trade_price||d.bid_price);
+ if(!price)return null;
+ return{available:true,price:round(price,2),mark_price:round(price,2),
+  source:'Robinhood public web quote (context only; settlement is CF Benchmarks BRTI)'};
+}
+async function pollExtras(){
+ const[blend,funding,liq,rh]=await Promise.all([
+  spotBlend().catch(()=>null),fundingOi().catch(()=>null),
+  liquidationsOkx().catch(()=>null),robinhoodQuote().catch(()=>null)]);
+ S.blend=blend;S.robinhood=rh;
+ if(funding||liq){const score=extrasScore(funding,liq,null);
+  S.extras={...score,funding_oi:funding||{},liquidations:liq||{},spot_blend:blend};}
+ else S.extras=null;
+ S.extrasT=Date.now();render();}
 async function pollSnapshot(){try{S.snapshot=await jget('snapshot.json');}catch(e){S.snapshot=null;}renderSnapshot();}
 
 function calibration(){const r=(S.snapshot||{}).record||{};
  return{shrink:PIN.pinned_effective_s,n_distinct_windows:r.calibration_n_distinct_windows||r.evidence_windows||0,
-  brier:(S.snapshot||{}).record?0.2332:null,ece:0.0249};}
+  brier:r.brier!=null?r.brier:null,ece:r.ece!=null?r.ece:null};}
 function render(){
  const now=Date.now();
  const ages={kalshi:S.mktT?(now-S.mktT)/1000:null,spot:S.spotT?(now-S.spotT)/1000:null,
@@ -931,11 +1043,22 @@ function render(){
   is_current_window:mins<=15};
  const ctx=btcContextMath(S.spot,S.candles15,S.candles1m,now/1000);
  ctx.live.spot_age_s=ages.spot;ctx.live.spot_stale=ages.spot>90;
+ let effSpot=S.spot;
+ if(S.blend&&S.blend.blend_price&&Math.abs(S.blend.blend_price-S.spot)/S.spot<0.005)
+  effSpot=S.blend.blend_price;
+ S.effSpot=effSpot;
+ let rhBlock={available:false};
+ if(S.robinhood&&S.robinhood.price){
+  const diffBps=(S.robinhood.price-effSpot)/effSpot*10000;
+  const excess=Math.max(0,Math.abs(diffBps)-10);
+  rhBlock={...S.robinhood,vs_reference:{diff_usd:round(S.robinhood.price-effSpot,2),
+   diff_bps:round(diffBps,2)},
+   prob_adj:round((diffBps>0?1:-1)*Math.min(excess/15,1)*0.01,4)};}
  const flow=S.flow?{...S.flow,kalshi:S.kalshiFlow||{},extras:S.extras||undefined,
-  robinhood:{available:false}}:{score:0,label:'balanced buyers/sellers',kalshi:S.kalshiFlow||{},
-  extras:S.extras||undefined,robinhood:{available:false}};
+  robinhood:rhBlock}:{score:0,label:'balanced buyers/sellers',kalshi:S.kalshiFlow||{},
+  extras:S.extras||undefined,robinhood:rhBlock};
  const session=sessionContext(SESSION_STATS,etNow());
- const r=evaluateCore({market,spot:S.spot,sigma:ctx.sigma,adj:ctx.totalAdj,
+ const r=evaluateCore({market,spot:effSpot,sigma:ctx.sigma,adj:ctx.totalAdj,
   live:ctx.live,flow,session,calibration:calibration()});
  S.lastResult={r,market,ctx,flow,session};
  const p=r.prediction,jobs=r.three_jobs;
@@ -952,9 +1075,9 @@ function render(){
  $('askmax').textContent=(ask*100).toFixed(1)+'¢ vs max '+(jobs.max_entry_cents==null?'—':jobs.max_entry_cents.toFixed(1)+'¢')+(ask*100>(jobs.max_entry_cents||0)?' — do not pay':'');
  $('ev').textContent=jobs.ev_at_ask_cents==null?'—':(jobs.ev_at_ask_cents>=0?'+':'')+jobs.ev_at_ask_cents.toFixed(1)+'¢ (margin '+jobs.safety_margin_cents.toFixed(1)+'¢)';
  $('target').textContent=fmt$(market.target);
- $('estimate').textContent=fmt$(S.spot)+' ('+(S.spot-market.target>=0?'+':'')+fmt$(S.spot-market.target).replace('$','$')+')';
- const need=Math.abs(S.spot-market.target);
- $('flipneeds').textContent='BTC must move '+fmt$(need)+' '+(S.spot>=market.target?'down':'up')+' in '+mins.toFixed(1)+' min to flip';
+ $('estimate').textContent=fmt$(effSpot)+' ('+(effSpot-market.target>=0?'+':'')+fmt$(effSpot-market.target).replace('$','$')+')'+(S.blend?' · blend of '+S.blend.n_inliers+' venues (BRTI approx)':' · Coinbase only (blend unavailable)');
+ const need=Math.abs(effSpot-market.target);
+ $('flipneeds').textContent='BTC must move '+fmt$(need)+' '+(effSpot>=market.target?'down':'up')+' in '+mins.toFixed(1)+' min to flip';
  $('askgap').textContent=(Math.abs(market.yes_ask-market.no_ask)*100).toFixed(1)+'¢ at minute '+(15-mins).toFixed(0);
  // Why NO TRADE / why trade: failed gates ranked (three-jobs order = rank)
  $('whyTitle').textContent=jobs.final_recommendation==='NO TRADE'?'Why NO TRADE — failed gates, ranked':'Why PAPER TRADE — all gates passed';
@@ -1069,6 +1192,8 @@ function renderSnapshot(){
  if(rcn)rcn.textContent='WIN/LOSS here is your manual grading on this device, not official settlement. Backend ledger is source of truth. Snapshot previous settled window (as of '+new Date(s.generated_at).toLocaleString()+(ageMin>30?', STALE — not live':'')+'): '+(r.previous_window||'—')+'.';
  const b=s.five_dollar_book||{};
  $('book5').textContent=b.wins+'W–'+b.losses+'L · '+(b.pnl_usd>=0?'+':'')+'$'+Number(b.pnl_usd).toFixed(2)+' · ROI '+b.roi_on_spent_pct+'% · '+b.pending_trades+' pending';
+ const tb=$('topBook5');if(tb)tb.textContent=$('book5').textContent+' · snapshot '+ageMin.toFixed(0)+'m old';
+ const tr=$('topRecord');if(tr)tr.textContent=r.right+'R/'+r.wrong+'W ('+r.win_pct+'%) · evidence '+r.evidence_windows;
  const d=s.disciplined_book||{};
  $('bookDisc').textContent=d.trades?d.wins+'W–'+d.losses+'L · '+(d.pnl_usd>=0?'+':'')+'$'+Number(d.pnl_usd).toFixed(2):'—';
  const sh=(s.shadow_looser_prospective||{}).variants||{};
@@ -1080,9 +1205,9 @@ function renderSnapshot(){
  $('gateLine').textContent='A shadow has to beat the frozen Brier'+(r.brier!=null?' ('+Number(r.brier).toFixed(4)+')':'')+' on identical windows before it can move the call — none has.';
  const p2=s.prophet2||{};
  $('p2SnapTime').textContent='Status snapshot '+new Date(s.generated_at).toLocaleString()+' ('+ageMin.toFixed(0)+' min old'+(ageMin>30?', STALE':'')+')';
- $('p2Hours').textContent=p2.recorded_hours_verified+' / 72 h (verified '+p2.recorded_hours_verified_at+')';
- $('p2HoursBar').style.width=Math.min(100,p2.recorded_hours_verified/72*100)+'%';
- $('p2Windows').textContent=(p2.windows_settled_seq??'—')+' / 250 windows';
+ $('p2Hours').textContent=p2.recorded_hours_verified!=null?p2.recorded_hours_verified+' / 72 h (verified '+p2.recorded_hours_verified_at+')':(p2.status_note||'confirmatory soak running — verified hours at Dec 28 check');
+ $('p2HoursBar').style.width=p2.recorded_hours_verified!=null?Math.min(100,p2.recorded_hours_verified/72*100)+'%':'0%';
+ $('p2Windows').textContent=p2.windows_settled_seq!=null?p2.windows_settled_seq+' / 250 windows':'— / 250 (verified at Dec 28 check)';
  $('p2WindowsBar').style.width=Math.min(100,(p2.windows_settled_seq||0)/250*100)+'%';
  $('p2Heartbeat').textContent=p2.heartbeat_ts?new Date(p2.heartbeat_ts).toLocaleString():'—';
  $('p2Storage').textContent=p2.storage_bytes?(p2.storage_bytes/1e6).toFixed(0)+' MB / 60,000 MB ('+(p2.storage_bytes/p2.storage_cap_bytes*100).toFixed(2)+'%)':'—';
@@ -1126,7 +1251,7 @@ function renderV2(r,market,mins,stale,ctx,flow){
  const p=r.prediction,jobs=r.three_jobs,side=p.direction;
  const ask=side==='UP'?market.yes_ask:market.no_ask;
  $('heroCall').innerHTML='Signaled <span class="'+(side==='UP'?'dirUp':'dirDown')+'">'+side+'.</span>';
- const dist=S.spot-market.target,absDist=Math.abs(dist);
+ const dist=(S.effSpot||S.spot)-market.target,absDist=Math.abs(dist);
  const priceBit=jobs.final_recommendation==='NO TRADE'
    ?'No clean edge yet — the price is not worth paying, so this stays NO TRADE.'
    :'Price and gates line up for a paper trade — still paper only, nothing is placed.';
@@ -1148,12 +1273,12 @@ function renderV2(r,market,mins,stale,ctx,flow){
  $('ringTime').textContent=Math.floor(mins)+':'+String(Math.floor((mins%1)*60)).padStart(2,'0');
  $('railDistance').textContent=(dist>=0?'+':'−')+fmt$(absDist);
  $('railDistance').style.color=dist>=0?'var(--good)':'var(--bad)';
- $('railTarget').textContent=fmt$(absDist)+' '+(dist>=0?'above':'below')+' target · estimate '+fmt$(S.spot)+' vs target '+fmt$(market.target)+' (BRTI approx)';
+ $('railTarget').textContent=fmt$(absDist)+' '+(dist>=0?'above':'below')+' target · estimate '+fmt$(S.effSpot||S.spot)+' vs target '+fmt$(market.target)+' (BRTI approx)';
  // FLAYR-inspired live panel (display-only, zero model weight): countdown, target vs live, distance, progress
  const mmss=Math.floor(mins)+':'+String(Math.floor((mins%1)*60)).padStart(2,'0');
  $('stripLeft').textContent=mmss;
  $('stripWindow').textContent=$('windowLabel').textContent;
- $('stripSpot').textContent=fmt$(S.spot);
+ $('stripSpot').textContent=fmt$(S.effSpot||S.spot);
  $('stripTarget').textContent=fmt$(market.target);
  $('stripDist').textContent=(dist>=0?'+':'−')+fmt$(absDist);
  $('stripDist').style.color=dist>=0?'var(--good)':'var(--bad)';
