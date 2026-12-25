@@ -1269,7 +1269,7 @@ async function pollExtras(){
  S.extrasT=Date.now();render();}
 // Live record: set RECORD_URL after deploying the prophet-record Worker
 // (see worker/prophet-record/README.md). Empty = snapshot fallback only.
-const RECORD_URL=(window.PROPHET_RECORD_URL||'https://prophet-record.REPLACE-WITH-ACCOUNT.workers.dev/record');
+const RECORD_URL=(window.PROPHET_RECORD_URL||'https://prophet-record.marquezmcd1.workers.dev/record');
 async function pollRecord(){
  try{
   const r=await fetch(RECORD_URL+'?t='+Date.now(),{cache:'no-store'});
