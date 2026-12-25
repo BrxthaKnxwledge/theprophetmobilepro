@@ -139,6 +139,23 @@ canvas,svg,img{max-width:100%}
  .fullSecBody .card{margin:0}
  .fullSecBody .cols{grid-column:1/-1}
 }
+/* Grok features 2026-12-25 (items 1-8, display-only) */
+body{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
+.gfEdge{font-weight:800;font-size:14px;margin:6px 0;overflow-wrap:anywhere}
+.gfPrintAge{display:inline-block;border:1px solid rgba(167,139,250,.6);color:#d8b4fe;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:800;letter-spacing:.6px;margin-left:6px;vertical-align:middle}
+.gfPrintAge.stale{border-color:var(--warn);color:var(--warn)}
+.gfPrintAge.wait{color:var(--mut);border-color:var(--line)}
+.gfRR{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:10px 0}
+.gfRR .tile .val{font-size:clamp(19px,5.5vw,27px);overflow-wrap:anywhere}
+.gfDistGauge{position:relative;height:16px;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:linear-gradient(90deg,rgba(255,125,143,.35),rgba(0,0,0,.35) 50%,rgba(46,230,168,.35));margin:8px 0 4px}
+.gfDistGauge .center{position:absolute;left:calc(50% - 1px);top:0;bottom:0;width:2px;background:#fff}
+#gfDistMarker{position:absolute;left:calc(50% - 2px);top:0;bottom:0;width:4px;background:#d8b4fe;transition:left .6s ease}
+.gfAgreeBar{height:10px;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:rgba(0,0,0,.4);margin:6px 0}
+.gfAgreeBar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#d8b4fe)}
+#gfBottomNav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:9000;display:flex;gap:2px;max-width:calc(100vw - 16px);background:rgba(19,8,42,.92);border:1px solid rgba(167,139,250,.5);border-radius:999px;padding:6px;backdrop-filter:blur(14px);box-shadow:0 12px 36px rgba(0,0,0,.55)}
+#gfBottomNav button{flex:1;min-width:0;background:transparent;border:none;color:var(--mut);border-radius:999px;padding:8px 10px;font-size:12px;font-weight:800;font-family:inherit;white-space:nowrap;cursor:pointer}
+#gfBottomNav button.on{background:var(--acc);color:#fff;box-shadow:0 0 16px rgba(124,58,237,.7)}
+@media(max-width:380px){#gfBottomNav button{padding:8px 6px;font-size:11px}}
 </style></head><body data-mode="quick">
 <header>
 <div class="headRow"><div class="headMark">🔮</div>
@@ -157,7 +174,7 @@ canvas,svg,img{max-width:100%}
 <!-- QUICK CALL -->
 <div class="card" id="quickCard">
  <div class="sub"><span class="livePill" id="autoLive"><span class="liveDot wait"></span>auto · waiting</span>
-  <span id="windowLabel">window not loaded yet</span> · closes in <b id="leftLabel">—</b></div>
+  <span class="gfPrintAge wait" id="gfPrintAge">print —</span> <span id="windowLabel">window not loaded yet</span> · closes in <b id="leftLabel">—</b></div>
  <div class="sub" id="lastPrint">Last print: waiting on the next print.</div>
  <div id="delayedPanel" style="display:none;border:1px solid #4c2a85;border-radius:16px;padding:14px;margin:10px 0;background:rgba(124,58,237,.10)">
   <div class="sub">DELAYED CALL · FREE TIER · HISTORY, NOT LIVE</div>
@@ -176,6 +193,7 @@ canvas,svg,img{max-width:100%}
    <div class="big" id="spDir">—</div>
    <div class="small" id="spReason">Waiting for the print.</div>
    <div class="sub"><span id="spGrade">Grade —</span> · <span id="spGradeN">n=— graded</span></div>
+   <div class="gfEdge" id="gfEdge">Edge vs market: —</div>
   </div>
   <div class="ballWrap"><div class="ballRing">
    <svg width="118" height="118" viewBox="0 0 118 118" aria-hidden="true"><circle class="track" cx="59" cy="59" r="54"/><circle class="arc" id="ringArcHero" cx="59" cy="59" r="54"/></svg>
@@ -193,6 +211,15 @@ canvas,svg,img{max-width:100%}
   <div class="row smallNums"><span id="spCost">Costs — · worth paying —</span><span class="pill warnPill" id="spPricePill">—</span></div>
   <div class="priceBar"><div id="spGreenZone"></div><div id="spHatch"></div><div class="mark" id="spMaxMark"></div><div class="mark" id="spAskMark"></div></div>
   <div class="sub mono" id="spBarLab">MAX — · ASK — · need ≥5¢ edge after fees</div>
+  <div class="gfRR">
+   <div class="tile"><div class="lab">MAX WORTH PAYING</div><div class="val" id="gfRrMax">—</div></div>
+   <div class="tile"><div class="lab">EV AT ASK</div><div class="val" id="gfRrEv">—</div></div>
+  </div>
+  <div class="row smallNums"><span>Risk / reward</span><span id="gfRrAsk">—</span></div>
+  <h3>Distance to target</h3>
+  <div class="gfDistGauge"><div class="center"></div><div id="gfDistMarker"></div></div>
+  <div class="row small"><span class="bad">below</span><b id="gfDistLab">—</b><span class="good">above</span></div>
+  <div class="small mut" id="gfFlipLab">—</div>
   <div class="small mut" id="spTapeLine">Tape: —</div>
   <h3>Confidence <span class="mut" id="spConfVal">—</span></h3>
   <div class="gauge"><i id="spConfBar"></i><div class="tick" style="left:65%"></div></div>
@@ -236,6 +263,9 @@ canvas,svg,img{max-width:100%}
   <div class="warnbox"><b>One Thing to Watch:</b> <span id="oneThing">—</span></div>
  </div>
  <div class="card liveOnly"><h2>Live Ticker · spot vs target</h2>
+  <h3>Contract price action · Yes / No ask <span class="tag">display-only · zero weight</span></h3>
+  <canvas id="gfContractChart" class="contract" width="700" height="260"></canvas>
+  <div class="row small"><span class="good">— Yes ask</span><b id="gfContractLab">collecting while open…</b><span class="bad">— No ask</span></div>
   <canvas id="contractChart" class="contract" width="700" height="260"></canvas>
   <div class="small mut" id="contractNote">Leading-side ask sampled while open — actual Kalshi price, not model probability.</div>
   <div class="row"><span>BTC est. (BRTI approx)</span><b id="stripSpot">—</b></div>
@@ -324,9 +354,9 @@ canvas,svg,img{max-width:100%}
   <div class="row"><span>RSI 14 (15m)</span><b id="rsi">—</b></div>
   <div class="small" id="chartRead">—</div>
   <div class="small mut">EMA and MACD are the same witness (r=0.979), not independent evidence.</div></div>
- <div class="card liveOnly"><h2>Disagreement · indicator contributions</h2><div id="disagree" class="small">—</div>
+ <div class="card liveOnly"><h2>Disagreement · indicator contributions</h2><div id="gfAgreementSummary" class="small">Agreement: waiting on the print.</div><div id="disagree" class="small">—</div>
   <div class="small mut">Rows are not independent evidence.</div>
-  <h3>Session</h3><div class="small" id="spSessionLine">—</div></div>
+  <h3>Session</h3><div class="small" id="spSessionLine">—</div><div class="small" id="gfSessionBase">Session base rate: loading embedded history…</div></div>
 
  <h2 id="sec-record" style="margin-top:14px">3 · RECORD</h2>
  <div class="card"><h2>Paper books · calibration · setups</h2>
@@ -373,6 +403,13 @@ canvas,svg,img{max-width:100%}
   <p><b>Master spec / method:</b> predict direction, calculate value, protect bankroll are separate jobs. Right side. Right price. Or no trade. Beating 50/50 is not enough — beat the market-implied price on identical windows.</p>
   <p class="mut">Paper only. Backend ledger is source of truth.</p></div></div>
 </div>
+<nav id="gfBottomNav" aria-label="Shortcuts">
+ <button type="button" data-gfnav="call" class="on">⚡ Call</button>
+ <button type="button" data-gfnav="record">✦ Record</button>
+ <button type="button" data-gfnav="p2">2.0</button>
+ <button type="button" data-gfnav="chart">📈 Chart</button>
+ <button type="button" data-gfnav="more">▦ More</button>
+</nav>
 <footer class="sub" style="text-align:center;margin-top:18px">✦ Earning the name, one graded call at a time. ✦<br>Paper only · v1.4.1 frozen</footer>
 
 <script>
@@ -1125,7 +1162,7 @@ function calibration(){const r=(S.snapshot||{}).record||{};
 // are public feeds computed on-device, so true enforcement needs the
 // server-gated live feed designed in docs/tiers-and-pricing.md.
 function isProTier(){return !!(window.ProphetTiers&&ProphetTiers.isPro());}
-const LIVE_SELECTORS=['#plainVerdict','.liveOnly','.liveStrip','.winBar','#waitingState','#heroCall','#readSentence','#decision','#edgeTag','#callLine','.probbar','#probUpLab','#probDownLab','#coinflip','.trio','.dual','#pcAsk','#pcFair','#pcMax','#pcEv','#gradedBadge','#grade','#flip','#flow','#askmax','#ev','#staleAlarm','#railDistance','#centUp','#centDown','#target','#estimate','#flipneeds','#rrMax','#rrEv','#oneThing','#quietVal','#why','#reversal','#checkpoints','#signalsList','#contractChart','#disagree','#tape'];
+const LIVE_SELECTORS=['#plainVerdict','.liveOnly','.liveStrip','.winBar','#waitingState','#heroCall','#readSentence','#decision','#edgeTag','#callLine','.probbar','#probUpLab','#probDownLab','#coinflip','.trio','.dual','#pcAsk','#pcFair','#pcMax','#pcEv','#gradedBadge','#grade','#flip','#flow','#askmax','#ev','#staleAlarm','#railDistance','#centUp','#centDown','#target','#estimate','#flipneeds','#rrMax','#rrEv','#oneThing','#quietVal','#why','#reversal','#checkpoints','#signalsList','#contractChart','#disagree','#tape','#gfEdge','#gfRrMax','#gfRrEv','#gfRrAsk','#gfDistLab','#gfFlipLab','#gfContractChart','#gfContractLab','#gfAgreementSummary'];
 function applyTierGate(){
  const pro=isProTier();
  const dp=$('delayedPanel'); if(dp)dp.style.display=pro?'none':'';
@@ -1556,4 +1593,6 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 <script src="always-live.js"></script>
 <!-- UI polish (display only). Reversible: remove this line. -->
 <script src="ui-polish.js"></script>
+<!-- Grok features (display only). Reversible: remove this line. -->
+<script src="grok-features.js"></script>
 </body></html>
