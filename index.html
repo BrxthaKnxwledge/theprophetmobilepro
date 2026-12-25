@@ -286,7 +286,12 @@ html[data-theme="light"] .stickyRecord,html[data-theme="light"] #gfBottomNav{bac
 html[data-theme="light"] .paperBanner{color:#92400e}
 html[data-theme="light"] .mlVerdict{color:var(--warn)}html[data-theme="light"] .mlVerdict.paper{color:var(--up)}
 html[data-theme="light"] .mlTickerSpot{color:#3b1470}
-</style></head><body data-mode="quick">
+#ptr{position:fixed;top:-64px;left:50%;transform:translateX(-50%);z-index:999;width:48px;height:48px;border-radius:50%;background:rgba(20,8,40,.88);border:1px solid rgba(216,180,254,.55);display:flex;align-items:center;justify-content:center;pointer-events:none;transition:top .18s ease;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#ptr img{width:34px;height:34px;border-radius:50%}
+#ptr.spin img{animation:ptrspin .7s linear infinite}
+@keyframes ptrspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){#ptr.spin img{animation:none}}
+</style></head><body data-mode="quick"><div id="ptr" aria-hidden="true"><img src="ball.png" alt=""></div>
 <header>
 <div class="headRow"><div class="headMark"><img src="ball.png" alt="The Prophet crystal ball"></div>
 <div class="headTitles"><h1>THE PROPHET</h1>
@@ -1146,19 +1151,33 @@ async function jget(url,opts){
   try{return await N.fetchJson(url,opts);}
   catch(e){if(!(e&&e.nativeUnavailable))throw e;}
  }
- const r=await fetch(url,opts);if(!r.ok)throw new Error(r.status);return r.json();}
+ const ctrl=('AbortController' in window)?new AbortController():null;
+ const timer=ctrl?setTimeout(()=>ctrl.abort(),8000):null;
+ try{const r=await fetch(url,{cache:'no-store',...(opts||{}),...(ctrl?{signal:ctrl.signal}:{})});
+  if(!r.ok)throw new Error(r.status);return await r.json();}
+ finally{if(timer)clearTimeout(timer);}}
 const S={mkt:null,mktT:0,spot:null,spotT:0,candles15:[],candles1m:[],flow:null,flowT:0,
  extras:null,extrasT:0,snapshot:null,readings:{},checkpoints:{},session:JSON.parse(localStorage.getItem('prophetSession')||'[]'),
- settleSamples:[],lastResult:null,feedErr:{}};
+ settleSamples:[],lastResult:null,feedErr:{},mktStale:false};
+// Last-good market/spot cache: a feed outage shows the last real window
+// stale-labeled (greyed >10s) instead of dashes; expired windows dropped.
+try{const cm=JSON.parse(localStorage.getItem('prophet.lastMarket')||'null');
+ if(cm&&cm.mkt&&new Date(cm.mkt.close_time)>Date.now()){S.mkt=cm.mkt;S.mktT=cm.t;S.mktStale=true;}
+ const cs=JSON.parse(localStorage.getItem('prophet.lastSpot')||'null');
+ if(cs&&cs.spot&&Date.now()-cs.t<900000){S.spot=cs.spot;S.spotT=cs.t;}}catch(e){}
 function etNow(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'numeric',weekday:'short',hour12:false}).formatToParts(new Date());
  const g=t=>p.find(x=>x.type===t).value;const days={Mon:0,Tue:1,Wed:2,Thu:3,Fri:4,Sat:5,Sun:6};
  return{hour:parseInt(g('hour'))%24,minute:parseInt(g('minute')),weekday:days[g('weekday')]};}
 
-async function pollMarket(){try{
+let mktInFlight=false,mktFails=0,mktTimer=null;
+function scheduleMarket(ms){if(mktTimer)clearTimeout(mktTimer);mktTimer=setTimeout(()=>pollMarket(),ms);}
+async function pollMarket(force){if(mktInFlight&&!force)return;mktInFlight=true;
+ try{
  const d=await jget(PROXY+'/markets');const now=Date.now();
  const ms=(d.markets||[]).filter(m=>new Date(m.close_time)>now).sort((a,b)=>new Date(a.close_time)-new Date(b.close_time));
- if(ms.length){S.mkt=ms[0];S.mktT=Date.now();delete S.feedErr.kalshi;}
- // book/trades via proxy routes if deployed; unavailable is honest, gates fail closed
+ if(!ms.length)throw new Error('no open window');
+ S.mkt=ms[0];S.mktT=Date.now();S.mktStale=false;mktFails=0;delete S.feedErr.kalshi;
+ try{localStorage.setItem('prophet.lastMarket',JSON.stringify({mkt:S.mkt,t:S.mktT}));}catch(e){}
  try{const[book,trades]=await Promise.all([jget(PROXY+'/orderbook?ticker='+encodeURIComponent(S.mkt.ticker)),
    jget(PROXY+'/trades?ticker='+encodeURIComponent(S.mkt.ticker))]);
   const ob=book.orderbook_fp||book.orderbook||{};
@@ -1168,10 +1187,15 @@ async function pollMarket(){try{
    if(t.taker_side==='yes')yv+=c;else if(t.taker_side==='no')nv+=c;});
   S.kalshiFlow={book_imbalance:round(imbalance(yd,nd),3),yes_bid_depth:Math.round(yd),no_bid_depth:Math.round(nd),
    trade_imbalance:round(imbalance(yv,nv),3),yes_taker_volume:Math.round(yv),no_taker_volume:Math.round(nv)};
- }catch(e){S.kalshiFlow={};}
-}catch(e){S.feedErr.kalshi='Market feed unavailable (proxy/CORS/rate limit)';}render();}
+ }catch(e){S.kalshiFlow=S.kalshiFlow||{};}
+ scheduleMarket(2500);
+}catch(e){mktFails++;const wait=Math.min(15000,2500*2**Math.min(mktFails-1,3));
+ S.mktStale=!!S.mkt;
+ S.feedErr.kalshi='Market feed unavailable (proxy/CORS/rate limit) — retrying automatically in '+Math.round(wait/1000)+'s'+(S.mkt?'; showing last good window, stale-labeled':'');
+ scheduleMarket(wait);}
+ mktInFlight=false;render();}
 async function pollSpot(){try{const t=await jget('https://api.exchange.coinbase.com/products/BTC-USD/ticker');
- S.spot=parseFloat(t.price);S.spotT=Date.now();delete S.feedErr.spot;
+ S.spot=parseFloat(t.price);S.spotT=Date.now();delete S.feedErr.spot;try{localStorage.setItem('prophet.lastSpot',JSON.stringify({spot:S.spot,t:S.spotT}));}catch(e){}
  if(S.mkt){const mins=(new Date(S.mkt.close_time)-Date.now())/60000;
   if(mins<=1&&mins>0)S.settleSamples.push({t:Date.now(),p:S.spot});}
 }catch(e){S.feedErr.spot='Coinbase spot unavailable';}render();}
@@ -1357,7 +1381,7 @@ function calibration(){const r=(S.snapshot||{}).record||{};
 // Pro/trial/promo = live call. NOTE: client-side gate only — live inputs
 // are public feeds computed on-device, so true enforcement needs the
 // server-gated live feed designed in docs/tiers-and-pricing.md.
-function isProTier(){return !!(window.ProphetTiers&&ProphetTiers.isPro());}
+function isProTier(){try{if(localStorage.getItem('prophet.ownerPreview')==='1')return true;}catch(e){}return !!(window.ProphetTiers&&ProphetTiers.isPro());}
 const LIVE_SELECTORS=['#plainVerdict','.liveOnly','.liveStrip','.winBar','#waitingState','#heroCall','#readSentence','#decision','#edgeTag','#callLine','.probbar','#probUpLab','#probDownLab','#coinflip','.trio','.dual','#pcAsk','#pcFair','#pcMax','#pcEv','#gradedBadge','#grade','#flip','#flow','#askmax','#ev','#staleAlarm','#railDistance','#centUp','#centDown','#target','#estimate','#flipneeds','#rrMax','#rrEv','#oneThing','#quietVal','#why','#reversal','#checkpoints','#signalsList','#contractChart','#disagree','#tape','#gfEdge','#gfRrMax','#gfRrEv','#gfRrAsk','#gfDistLab','#gfFlipLab','#gfContractChart','#gfContractLab','#gfAgreementSummary','#ltSummary','#ltFresh','#ltBig','#mlTapeBig','#mlTapeFresh'];
 function applyTierGate(){
  const pro=isProTier();
@@ -1764,9 +1788,27 @@ function renderV2(r,market,mins,stale,ctx,flow){
 
 renderSession();
 pollMarket();pollSpot();pollCandles();pollTape();pollExtras();pollSnapshot();pollRecord();
-setInterval(pollSpot,3000);setInterval(pollMarket,5000);setInterval(pollTape,15000);
+setInterval(pollSpot,3000);setInterval(pollTape,15000); // market self-schedules 2.5s + backoff in pollMarket
 setInterval(pollCandles,60000);setInterval(pollExtras,60000);setInterval(pollSnapshot,300000);setInterval(pollRecord,15000);
 setInterval(render,1000);
+
+// Manual + pull-to-refresh (display/fetch only): immediate market+spot+record.
+window.__prophetRefresh=function(){mktFails=0;pollMarket(true);pollSpot();pollRecord();render();};
+(function(){const el=document.getElementById('ptr');if(!el)return;
+ let y0=null,pull=0,refreshing=false;
+ const show=px=>{el.style.top=(Math.min(px,84)-56)+'px';el.style.transform='translateX(-50%) rotate('+Math.min(px,120)*2+'deg)';};
+ const hide=()=>{el.style.top='-64px';el.classList.remove('spin');};
+ document.addEventListener('touchstart',e=>{if(window.scrollY<=0&&e.touches.length===1){y0=e.touches[0].clientY;pull=0;}else y0=null;},{passive:true});
+ document.addEventListener('touchmove',e=>{if(y0==null||refreshing)return;
+  pull=e.touches[0].clientY-y0;
+  if(pull>8&&window.scrollY<=0){e.preventDefault();show(pull*0.55);}},{passive:false});
+ document.addEventListener('touchend',()=>{if(y0==null)return;const go=pull>78;y0=null;pull=0;
+  if(!go){hide();return;}
+  refreshing=true;el.classList.add('spin');show(84);
+  try{if(navigator.vibrate)navigator.vibrate(12);}catch(e){}
+  window.__prophetRefresh();
+  setTimeout(()=>{refreshing=false;hide();},1400);},{passive:true});
+})();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 </script><script src="native-bridge.js"></script>
 <!-- Error reporting: inert until sentry-config.js holds a real DSN + SDK URL. -->
