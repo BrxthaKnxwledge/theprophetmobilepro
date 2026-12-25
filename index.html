@@ -383,7 +383,7 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
   <div class="row small mut"><span id="progressElapsed">window progress —</span><span id="progressLeft">— remaining</span></div>
   <div class="small warn" id="mlFinalNote"></div>
   <div class="row"><span>BTC est. (BRTI approx)</span><b id="stripSpot">—</b></div>
-  <div class="row"><span>Target (floor_strike)</span><b id="stripTarget">—</b></div>
+  <div class="row"><span>Target (Kalshi floor_strike)</span><b id="stripTarget">—</b></div>
   <div class="row"><span>Distance</span><b id="stripDist">—</b></div>
   <div class="sub"><span id="stripDistNote">vs target</span> · <span id="stripWindow">window —</span> · <span id="stripLeft">—</span> left</div>
   <h3>Contract price action · Yes / No ask <span class="tag">display-only · zero weight</span></h3>
@@ -1113,10 +1113,10 @@ function etNow(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_
 
 async function pollMarket(){try{
  const d=await jget(PROXY+'/markets');const now=Date.now();
- const ms=(d.markets||[]).filter(m=>new Date(m.close_time)>now).sort((a,b)=>new Date(a.close_time)-new Date(b.close_time));
- if(ms.length){S.mkt=ms[0];S.mktT=Date.now();delete S.feedErr.kalshi;}
+ const ms=(d.markets||[]).filter(m=>{const fs=parseFloat(m.floor_strike),o=new Date(m.open_time).getTime(),cl=new Date(m.close_time).getTime();return isFinite(fs)&&fs>0&&o<=now&&cl>now&&Math.abs(cl-o-900000)<120000}).sort((a,b)=>new Date(a.close_time)-new Date(b.close_time));
+ if(ms.length){S.mkt=ms[0];S.mktT=Date.now();delete S.feedErr.kalshi;}else{S.mkt=null;S.feedErr.kalshi='Exact Kalshi floor_strike for this window unavailable — no estimated target';}
  // book/trades via proxy routes if deployed; unavailable is honest, gates fail closed
- try{const[book,trades]=await Promise.all([jget(PROXY+'/orderbook?ticker='+encodeURIComponent(S.mkt.ticker)),
+ try{if(!S.mkt)throw new Error('no exact target');const[book,trades]=await Promise.all([jget(PROXY+'/orderbook?ticker='+encodeURIComponent(S.mkt.ticker)),
    jget(PROXY+'/trades?ticker='+encodeURIComponent(S.mkt.ticker))]);
   const ob=book.orderbook_fp||book.orderbook||{};
   const yes=ob.yes_dollars||ob.yes||[],no=ob.no_dollars||ob.no||[];
@@ -1380,8 +1380,9 @@ function render(){
  const stale=(ages.spot!=null&&ages.spot>10)||(ages.market!=null&&ages.market>10);
  $('quickCard').classList.toggle('grey',!!stale);
  $('staleAlarm').innerHTML=stale?'<div class="badbox">⚠ STALE DATA — a feed is &gt;10s old. Call greyed out; do not act on it.</div>':'';
+ if(S.mkt&&(!(parseFloat(S.mkt.floor_strike)>0)||new Date(S.mkt.close_time)<=now||new Date(S.mkt.open_time)>now))S.mkt=null;
  if(!S.mkt||!S.spot){
-  const missing=[!S.mkt?'BTC 15-min window':null,!S.spot?'BTC spot':null].filter(Boolean).join(' + ');
+  const missing=[!S.mkt?'exact Kalshi floor_strike':null,!S.spot?'BTC spot':null].filter(Boolean).join(' + ');
   $('waitingState').style.display='';
   $('waitingState').innerHTML='<b>Waiting for the live feed.</b> Still missing: '+missing+'. No call is shown until both land — dashes mean “not in yet,” never a guess.'+(Object.keys(S.feedErr).length?' Feed note: '+Object.values(S.feedErr).join('; ')+'.':'')+' Retrying automatically.';
   $('heroCall').textContent='Waiting for the live feed.';
@@ -1746,9 +1747,20 @@ function renderV2(r,market,mins,stale,ctx,flow){
 
 renderSession();
 pollMarket();pollSpot();pollCandles();pollTape();pollExtras();pollSnapshot();pollRecord();
-setInterval(pollSpot,3000);setInterval(pollMarket,5000);setInterval(pollTape,15000);
-setInterval(pollCandles,60000);setInterval(pollExtras,60000);setInterval(pollSnapshot,300000);setInterval(pollRecord,15000);
-setInterval(render,1000);
+const __vis=f=>()=>{if(!document.hidden)f();};const __busy={};const __guard=(k,f)=>()=>{if(__busy[k])return;__busy[k]=1;Promise.resolve().then(f).catch(()=>{}).finally(()=>__busy[k]=0);};
+setInterval(__vis(__guard('spot',pollSpot)),1000);setInterval(__vis(__guard('mkt',pollMarket)),2500);setInterval(__vis(__guard('tape',pollTape)),5000);
+setInterval(__vis(__guard('candles',pollCandles)),15000);setInterval(__vis(__guard('extras',pollExtras)),15000);setInterval(__vis(__guard('snap',pollSnapshot)),60000);setInterval(__vis(__guard('record',pollRecord)),5000);
+setInterval(__vis(render),250);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();pollSpot();pollMarket();pollTape();pollRecord();}});
+addEventListener('online',()=>{render();pollSpot();pollMarket();pollTape();pollCandles();pollExtras();pollRecord();});
+/* Live spot streams: Coinbase+Kraken websocket ticks update S.spot;
+   250ms render paints them; REST poll above is fallback. Display/input
+   freshness only — frozen v1.4.1 math untouched. */
+(function(){function accept(v,src){v=parseFloat(v);if(!isFinite(v)||v<1000)return;const t=Date.now();if(S.spotT&&t-S.spotT<200&&S.spotSrc&&S.spotSrc!==src)return;S.spot=v;S.spotT=t;S.spotSrc=src;delete S.feedErr.spot;}
+function conn(name,url,open,msg){let ws;try{ws=new WebSocket(url);}catch(e){setTimeout(()=>conn(name,url,open,msg),3000);return;}ws.onopen=()=>{try{open(ws);}catch(e){}};ws.onmessage=e=>{try{msg(JSON.parse(e.data));}catch(_){}};ws.onerror=()=>{try{ws.close();}catch(_){}};ws.onclose=()=>setTimeout(()=>{if(!document.hidden)conn(name,url,open,msg);},3000);}
+window.prophetWsSpot=function(){conn('coinbase','wss://ws-feed.exchange.coinbase.com',ws=>ws.send(JSON.stringify({type:'subscribe',product_ids:['BTC-USD'],channels:['ticker','heartbeat']})),m=>{if(m.type==='ticker'&&m.product_id==='BTC-USD')accept(m.price,'coinbase');});conn('kraken','wss://ws.kraken.com/v2',ws=>ws.send(JSON.stringify({method:'subscribe',params:{channel:'ticker',symbol:['BTC/USD']}})),m=>{const d=m.channel==='ticker'&&m.data&&m.data[0];if(d)accept(d.last,'kraken');});};
+prophetWsSpot();document.addEventListener('visibilitychange',()=>{if(!document.hidden)prophetWsSpot();});addEventListener('online',prophetWsSpot);})();
+
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 </script><script src="native-bridge.js"></script>
 <!-- Error reporting: inert until sentry-config.js holds a real DSN + SDK URL. -->
@@ -1902,7 +1914,7 @@ function build(){
     more.appendChild(help);
   }
   render();
-  setInterval(function(){if(mode==="delayed"||mode==="replay"||mode==="backtest")render();},15000);
+  setInterval(function(){if(!document.hidden&&(mode==="delayed"||mode==="replay"||mode==="backtest"))render();},1000);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);else build();
 })();
