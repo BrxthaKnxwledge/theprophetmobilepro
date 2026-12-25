@@ -19,11 +19,15 @@
 (function () {
   'use strict';
   var cfg = window.ProphetTiersConfig || {};
-  var configured = !!(cfg.revenueCatIosApiKey &&
-    cfg.revenueCatIosApiKey.indexOf('YOUR-') === -1);
   var Cap = window.Capacitor;
   var isNative = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
   var Purchases = (Cap && Cap.Plugins && Cap.Plugins.Purchases) || null;
+  // RevenueCat public keys are platform-scoped (appl_ iOS / goog_ Android).
+  var platform = (Cap && Cap.getPlatform && Cap.getPlatform()) || 'web';
+  var rcApiKey = platform === 'android'
+    ? (cfg.revenueCatAndroidApiKey || cfg.revenueCatIosApiKey)
+    : cfg.revenueCatIosApiKey;
+  var configured = !!(rcApiKey && rcApiKey.indexOf('YOUR-') === -1);
 
   var FREE_FEATURES = ['delayedCall', 'lifetimeRecord', 'fiveDollarBook',
     'evidenceScoreboard', 'propheciesFulfilled', 'recentCalls',
@@ -135,7 +139,7 @@
   function init() {
     if (ownerPreviewStored()) applyOwnerPreview();
     if (!configured || !isNative || !Purchases) { emit(); return Promise.resolve(state); }
-    return Purchases.configure({ apiKey: cfg.revenueCatIosApiKey })
+    return Purchases.configure({ apiKey: rcApiKey })
       .then(function () { return Purchases.getCustomerInfo(); })
       .then(function (r) { applyCustomerInfo(r.customerInfo); return state; })
       .catch(function () { state.tier = 'free'; emit(); return state; });

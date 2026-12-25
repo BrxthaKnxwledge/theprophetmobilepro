@@ -1098,7 +1098,15 @@ const PROXY='https://prophet-kalshi-proxy.marquezmcd1.workers.dev';
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='tab-'+b.dataset.tab));window.scrollTo(0,0);});
-async function jget(url,opts){const r=await fetch(url,opts);if(!r.ok)throw new Error(r.status);return r.json();}
+async function jget(url,opts){
+ // Native shell only: WebView origin differs from Pages origin; native HTTP
+ // has no CORS check. Web path unchanged (isNative false -> fetch).
+ const N=window.ProphetNative;
+ if(N&&N.isNative&&N.fetchJson){
+  try{return await N.fetchJson(url,opts);}
+  catch(e){if(!(e&&e.nativeUnavailable))throw e;}
+ }
+ const r=await fetch(url,opts);if(!r.ok)throw new Error(r.status);return r.json();}
 const S={mkt:null,mktT:0,spot:null,spotT:0,candles15:[],candles1m:[],flow:null,flowT:0,
  extras:null,extrasT:0,snapshot:null,readings:{},checkpoints:{},session:JSON.parse(localStorage.getItem('prophetSession')||'[]'),
  settleSamples:[],lastResult:null,feedErr:{}};
@@ -1728,6 +1736,9 @@ setInterval(pollCandles,60000);setInterval(pollExtras,60000);setInterval(pollSna
 setInterval(render,1000);
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 </script><script src="native-bridge.js"></script>
+<!-- Error reporting: inert until sentry-config.js holds a real DSN + SDK URL. -->
+<script src="sentry-config.js"></script>
+<script src="observability.js"></script>
 <!-- Optional login (App Store build only; guest mode = full access).
      Reversible: remove these three lines to drop login entirely. -->
 <script src="vendor/supabase.js"></script>

@@ -40,6 +40,11 @@
   });
   window.addEventListener('online', function () { setOffline(false); refreshAll(); });
   window.addEventListener('offline', function () { setOffline(true); });
+  // Native shell: OS network state beats navigator.onLine in a WebView;
+  // native-bridge.js relays it as 'prophet:network'.
+  document.addEventListener('prophet:network', function (e) {
+    setOffline(!(e.detail && e.detail.online));
+  });
   if ('serviceWorker' in navigator && !isNative) {
     navigator.serviceWorker.addEventListener('message', function (e) {
       if (e.data && e.data.type === 'prophet:refresh') refreshAll();
@@ -210,5 +215,5 @@
     document.addEventListener('DOMContentLoaded', mount);
   } else mount();
 
-  window.ProphetAlwaysLive = { refreshAll: refreshAll, configured: configured };
+  window.ProphetAlwaysLive = { setOffline: setOffline, refreshAll: refreshAll, configured: configured };
 })();

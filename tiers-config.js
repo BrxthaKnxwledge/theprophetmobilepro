@@ -4,6 +4,7 @@
    RevenueCat secret keys, App Store shared secrets, or .p8 keys here. */
 window.ProphetTiersConfig = {
   revenueCatIosApiKey: 'YOUR-REVENUECAT-IOS-PUBLIC-KEY',
+  revenueCatAndroidApiKey: 'YOUR-REVENUECAT-ANDROID-PUBLIC-KEY', // goog_... Play key; platform-scoped
   entitlementId: 'pro',
   productId: 'prophet_pro_monthly',
   priceDisplay: '$25/month',

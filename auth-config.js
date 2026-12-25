@@ -10,7 +10,7 @@ window.ProphetAuthConfig = {
   // Sign in with Apple: Services ID (web) created in Apple Developer portal.
   // On native iOS the plugin uses the app bundle ID; clientId/redirectURI
   // below are used by the web fallback and must match Supabase Apple provider.
-  appleClientId: 'com.quezchurch.theprophet.signin',     // TODO(owner): Services ID
+  appleClientId: 'com.marquezmcd1.prophet.signin',     // TODO(owner): Services ID
   appleRedirectUri: 'https://YOUR-PROJECT-REF.supabase.co/auth/v1/callback',
   // Custom URL scheme for email magic-link return into the app.
   // Must match CFBundleURLSchemes in ios/App/App/Info.plist and be added to
