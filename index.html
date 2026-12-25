@@ -1362,18 +1362,18 @@ document.addEventListener('click',e=>{if(e.target&&e.target.id==='delayedUpsell'
 function render(){
  if(!applyTierGate()){renderRecordStrip();return;}
  const now=Date.now();
- const ages={kalshi:S.mktT?(now-S.mktT)/1000:null,spot:S.spotT?(now-S.spotT)/1000:null,
+ const ages={market:S.mktT?(now-S.mktT)/1000:null,spot:S.spotT?(now-S.spotT)/1000:null,
   flow:S.flowT?(now-S.flowT)/1000:null};
  $('freshness').textContent='Feeds: '+Object.entries(ages).map(([k,v])=>k+' '+(v==null?'—':v.toFixed(0)+'s')).join(' · ')
   +(Object.keys(S.feedErr).length?' · '+Object.values(S.feedErr).join('; '):'');
- $('feedStatus').textContent='Feeds: '+$('freshness').textContent;
- const printAges=[ages.kalshi,ages.spot].filter(v=>v!=null);
+ $('feedStatus').textContent=$('freshness').textContent;
+ const printAges=[ages.market,ages.spot].filter(v=>v!=null);
  const lastPrintAge=printAges.length?Math.min(...printAges):null;
- const autoStale=(ages.spot!=null&&ages.spot>10)||(ages.kalshi!=null&&ages.kalshi>10);
+ const autoStale=(ages.spot!=null&&ages.spot>10)||(ages.market!=null&&ages.market>10);
  $('autoLive').innerHTML='<span class="liveDot '+(lastPrintAge==null?'wait':autoStale?'stale':'')+'"></span>auto · '+(lastPrintAge==null?'waiting':autoStale?'stale':'live');
  $('lastPrint').textContent=lastPrintAge==null?'Last print: waiting on the next print — no feed has landed yet.'
   :'Last print: '+lastPrintAge.toFixed(0)+'s ago'+(autoStale?' — STALE (>10s), call greyed; do not act on it.':' · feeds fresh.');
- const stale=(ages.spot!=null&&ages.spot>10)||(ages.kalshi!=null&&ages.kalshi>10);
+ const stale=(ages.spot!=null&&ages.spot>10)||(ages.market!=null&&ages.market>10);
  $('quickCard').classList.toggle('grey',!!stale);
  $('staleAlarm').innerHTML=stale?'<div class="badbox">⚠ STALE DATA — a feed is &gt;10s old. Call greyed out; do not act on it.</div>':'';
  if(!S.mkt||!S.spot){
@@ -1779,4 +1779,6 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 <script src="more-space.js"></script>
 <script src="live-tape.js"></script>
 <script src="space-upgrades.js"></script>
+<!-- FLAYR-inspired record presentation in current Prophet style (display only). -->
+<script src="flayr-features.js"></script>
 </body></html>
