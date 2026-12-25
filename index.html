@@ -291,6 +291,20 @@ html[data-theme="light"] .mlTickerSpot{color:#3b1470}
 #ptr.spin img{animation:ptrspin .7s linear infinite}
 @keyframes ptrspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){#ptr.spin img{animation:none}}
+
+/* Hero ball overlap fix 2026-12-25: contained grid, no glow over text */
+.heroGrid{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:10px;align-items:start;overflow:hidden}
+.heroMain{min-width:0;overflow-wrap:break-word}
+.heroMain .plainVerdict{font-size:clamp(24px,6.5vw,34px)}
+.heroMain .spDecision{font-size:clamp(24px,7vw,36px);overflow-wrap:break-word}
+.ballWrap{width:104px;min-width:0;overflow:hidden;text-align:center}
+.ballRing{width:100px;height:100px;margin:0 auto}
+.ballRing svg{width:100px;height:100px}
+.ball{width:82px;height:82px;margin:9px auto;box-shadow:0 0 18px rgba(124,58,237,.55),inset 0 0 22px rgba(0,0,0,.6)}
+.ball .arr{font-size:22px}.ball .pct{font-size:17px}
+#ringLeft{width:104px;max-width:104px;margin:4px auto 0;font-size:10.5px;line-height:1.35;white-space:normal;overflow-wrap:break-word;text-align:center}
+@media(max-width:380px){.heroGrid{grid-template-columns:minmax(0,1fr) 92px;gap:8px}.ballWrap{width:92px}.ballRing,.ballRing svg{width:88px;height:88px}.ball{width:72px;height:72px;margin:8px auto}.ball .pct{font-size:15px}#ringLeft{width:92px;max-width:92px}}
+@media(min-width:760px) and (orientation:landscape){.heroGrid{grid-template-columns:minmax(0,1fr) 140px}.ballWrap{width:140px}.ballRing,.ballRing svg{width:132px;height:132px}.ball{width:110px;height:110px;margin:11px auto}#ringLeft{width:140px;max-width:140px}}
 </style></head><body data-mode="quick"><div id="ptr" aria-hidden="true"><img src="ball.png" alt=""></div>
 <header>
 <div class="headRow"><div class="headMark"><img src="ball.png" alt="The Prophet crystal ball"></div>
