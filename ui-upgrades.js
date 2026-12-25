@@ -173,8 +173,9 @@
     if (lab && askLab && maxLab) {
       var mm = /MAX\s*([\d.]+)¢\s*·\s*ASK\s*([\d.]+)¢/.exec(lab.textContent || '');
       if (mm) {
-        maxLab.style.left = Math.max(0, Math.min(100, +mm[1])) + '%';
-        askLab.style.left = Math.max(0, Math.min(100, +mm[2])) + '%';
+        maxLab.style.left = Math.max(9, Math.min(91, +mm[1])) + '%';
+        askLab.style.left = Math.max(9, Math.min(91, +mm[2])) + '%';
+        askLab.style.top = Math.abs(+mm[2] - +mm[1]) < 20 ? '11px' : '0';
         maxLab.textContent = 'MAX ' + mm[1] + '¢';
         askLab.textContent = 'ASK ' + mm[2] + '¢';
         askLab.classList.toggle('over', +mm[2] > +mm[1]);

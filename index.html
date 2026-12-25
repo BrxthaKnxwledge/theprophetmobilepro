@@ -312,6 +312,17 @@ html[data-theme="light"] .mlTickerSpot{color:#3b1470}
 #ringLeft{width:172px;max-width:172px;margin:3px auto 0;font-size:13px;line-height:1.45;white-space:normal;overflow-wrap:break-word;text-align:center;color:var(--mut);font-family:'IBM Plex Mono',monospace}
 @media(max-width:380px){.heroGrid{grid-template-columns:minmax(0,1fr) 148px;gap:9px}.ballWrap{width:148px}.ballRing,.ballRing svg{width:144px;height:144px}.ball{width:128px;height:128px;margin:8px auto}.ball .arr{font-size:27px}.ball .pct{font-size:26px}#ringLeft{width:148px;max-width:148px;font-size:12px}}
 @media(min-width:760px) and (orientation:landscape){.heroGrid{grid-template-columns:minmax(0,1fr) 192px}.ballWrap{width:192px}.ballRing,.ballRing svg{width:186px;height:186px}.ball{width:166px;height:166px;margin:10px auto}.ball .pct{font-size:34px}#ringLeft{width:192px;max-width:192px}}
+
+/* UI audit 2026-12-25: focus/touch/edge/light contrast */
+button,a,summary{touch-action:manipulation}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #d8b4fe;outline-offset:2px}
+.density button{min-height:44px}#gfBottomNav button{min-height:44px}.secToggle{min-width:44px;min-height:44px}#themeToggle,#fxToggle{min-height:40px}
+.priceLabels{height:20px;overflow:hidden}.priceLabels span{max-width:34%;overflow:hidden;text-overflow:ellipsis}
+html[data-theme="light"] #spBallLean,html[data-theme="light"] .gfPrintAge,html[data-theme="light"] .livePill{color:#4c1d95}
+html[data-theme="light"] .stickyRecord span{color:#4c1d95}
+html[data-theme="light"] #gfBottomNav button{color:#5b4a86}html[data-theme="light"] #gfBottomNav button.on{color:#fff}
+@media(max-width:340px){.heroGrid{grid-template-columns:minmax(0,1fr) 128px;gap:8px}.ballWrap{width:128px}.ballRing,.ballRing svg{width:124px;height:124px}.ball{width:110px;height:110px}.ball .pct{font-size:23px}#ringLeft{width:128px;max-width:128px}.headRow{flex-wrap:wrap}#authSlot{margin-left:auto}}
+@media(max-height:500px) and (orientation:landscape){header{padding:10px 14px 6px}.density{margin:6px 0}.ballRing{width:144px;height:144px}.ballRing svg{width:144px;height:144px}.ball{width:128px;height:128px}}
 </style></head><body data-mode="quick"><div id="ptr" aria-hidden="true"><img src="ball.png" alt=""></div>
 <header>
 <div class="headRow"><div class="headMark"><img src="ball.png" alt="The Prophet crystal ball"></div>
@@ -321,7 +332,7 @@ html[data-theme="light"] .mlTickerSpot{color:#3b1470}
 <div class="tagline">Earning the name — one graded call at a time.</div>
 <div class="paperBanner">⚠ PAPER MODE — paper only · no orders · no real-money trading · no guaranteed calls</div>
 <div class="density" role="tablist" aria-label="Density">
- <button id="viewQuick" class="on">⚡ Quick Call</button><button id="viewMore">▦ More</button><button id="viewFull">☰ Full</button>
+ <button type="button" role="tab" aria-selected="true" id="viewQuick" class="on">⚡ Quick Call</button><button type="button" role="tab" aria-selected="false" id="viewMore">▦ More</button><button type="button" role="tab" aria-selected="false" id="viewFull">☰ Full</button>
 </div>
 <div class="themeRow"><button id="themeToggle" aria-label="Theme: dark. Tap to change.">☾ Dark</button></div>
 <div class="sub" id="freshness">Loading feeds…</div>
@@ -363,7 +374,7 @@ html[data-theme="light"] .mlTickerSpot{color:#3b1470}
    <div class="tile"><div class="lab">UP</div><div class="val good" id="probUpLab">UP —</div></div>
    <div class="tile"><div class="lab">DOWN</div><div class="val bad" id="probDownLab">DOWN —</div></div>
   </div>
-  <div class="probbar"><i class="up" id="probUpBar" style="width:50%"></i><i class="dn" id="probDownBar" style="width:50%"></i></div>
+  <div class="probbar" role="img" aria-label="Up and down probability bar"><i class="up" id="probUpBar" style="width:50%"></i><i class="dn" id="probDownBar" style="width:50%"></i></div>
   <div id="coinflip" class="warn small"></div>
   <div class="row smallNums"><span id="spCost">Costs — · worth paying —</span><span class="pill warnPill" id="spPricePill">—</span></div>
   <div class="priceBar"><div id="spGreenZone"></div><div id="spHatch"></div><div class="mark" id="spMaxMark"></div><div class="mark" id="spAskMark"></div></div>
@@ -415,7 +426,7 @@ html[data-theme="light"] .mlTickerSpot{color:#3b1470}
   <div class="small" id="feedStatus">Feeds: —</div>
   <div class="small mut">What does the model believe, how strong is the evidence, is the price worth acting on — answered below, in that order. Stale &gt;10s greys the call. Silence is not safety; a missing feed is not a signal. Missed checkpoints stay labeled MISSED, never backfilled.</div></div>
  <div class="card liveOnly"><div class="mlHead"><h2>1 · Decision — final · paper only</h2><span class="sub" id="mlCloses">closes —</span></div>
-  <div class="mlLiveRow"><span class="livePill">● LIVE</span><span class="sub" id="mlLiveMeta">model snapshot loading…</span></div>
+  <div class="mlLiveRow"><span class="livePill" id="mlLivePill">● WAITING</span><span class="sub" id="mlLiveMeta">model snapshot loading…</span></div>
   <div class="mlDecisionGrid"><div class="mlDecisionMain">
    <div class="mlVerdict" id="mlVerdict">—</div>
    <div class="mlLean" id="mlLean">LEAN —</div>
@@ -458,9 +469,9 @@ html[data-theme="light"] .mlTickerSpot{color:#3b1470}
   <div class="row"><span>Distance</span><b id="stripDist">—</b></div>
   <div class="sub"><span id="stripDistNote">vs target</span> · <span id="stripWindow">window —</span> · <span id="stripLeft">—</span> left</div>
   <h3>Contract price action · Yes / No ask <span class="tag">display-only · zero weight</span></h3>
-  <canvas id="gfContractChart" class="contract" width="700" height="260"></canvas>
+  <canvas role="img" aria-label="Contract price chart" id="gfContractChart" class="contract" width="700" height="260"></canvas>
   <div class="row small"><span class="good">— Yes ask</span><b id="gfContractLab">collecting while open…</b><span class="bad">— No ask</span></div>
-  <canvas id="contractChart" class="contract" width="700" height="260"></canvas>
+  <canvas role="img" aria-label="Contract price chart, full view" id="contractChart" class="contract" width="700" height="260"></canvas>
   <div class="small mut" id="contractNote">Leading-side ask sampled while open — actual market price, not model probability. Amber dashed = max entry. Seeded while open only, never backfilled.</div>
  </div>
  <div class="card liveOnly"><div class="mlHead"><h2>✦ Live Tape · buyers &amp; sellers</h2><span class="tag">display-only · zero weight</span></div>
@@ -545,7 +556,7 @@ html[data-theme="light"] .mlTickerSpot{color:#3b1470}
   <h3>Checks PASS / FAIL</h3><div class="check mono" id="spChecks">—</div>
  </div>
  <div class="card liveOnly"><h2>Timeline · checkpoints</h2>
-  <canvas id="spark" class="spark" width="700" height="112"></canvas>
+  <canvas role="img" aria-label="Recent price sparkline" id="spark" class="spark" width="700" height="112"></canvas>
   <div id="checkpoints" class="small">Minute 1 / 3 / 5 / 7 while open. No backfill.</div>
   <h3>Early Warnings · Reversal Advisory</h3>
   <div class="row"><span>State</span><b id="reversal">—</b></div>
@@ -1661,6 +1672,7 @@ function setView(v){if(!['quick','more','full'].includes(v))v='quick';
  $('viewQuick').classList.toggle('on',v==='quick');
  $('viewMore').classList.toggle('on',v==='more');
  $('viewFull').classList.toggle('on',v==='full');
+ [['viewQuick','quick'],['viewMore','more'],['viewFull','full']].forEach(([id,m])=>$(id).setAttribute('aria-selected',v===m?'true':'false'));
  try{localStorage.setItem('prophetDensity',v);}catch(e){}}
 $('viewQuick').onclick=()=>setView('quick');$('viewMore').onclick=()=>setView('more');$('viewFull').onclick=()=>setView('full');
 document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{setView(b.dataset.goto);window.scrollTo(0,0);});

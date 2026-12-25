@@ -180,7 +180,7 @@
     document.querySelectorAll('#gfBottomNav button').forEach(function (b) {
       var on = b.dataset.gfnav === activeNav;
       b.classList.toggle('on', on);
-      b.setAttribute('aria-current', on ? 'page' : 'false');
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
   }
   function setMode(mode) {
@@ -217,6 +217,7 @@
       else if (activeNav === 'chart') goSection('sec-market');
     });
     // Density pills used directly -> keep nav active state honest.
+    var vf = $('viewFull'); if (vf) vf.addEventListener('click', function () { activeNav = ''; paintNav(); });
     [['viewQuick', 'call'], ['viewMore', 'more']].forEach(function (pair) {
       var btn = $(pair[0]);
       if (btn) btn.addEventListener('click', function () {

@@ -165,7 +165,7 @@
     var rf = $('suRecordFeed');
     if (rf) rf.textContent = 'Record feed: ' + (fresh || 'checking…') +
       (/^live/.test(fresh) ? ' · live worker feed active.'
-        : ' · snapshot fallback — live feed turns on after owner Cloudflare worker deploy (not faked).') +
+        : ' · snapshot fallback — live record feed unavailable right now (not faked).') +
       ' Polls every 15s; ledger governs.';
     var jf = $('suJournalFeed');
     if (jf) {

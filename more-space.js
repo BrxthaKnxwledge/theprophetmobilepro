@@ -79,6 +79,7 @@
     }
     set('mlCloses', text('windowLabel') ?
       text('windowLabel') + ' · closes in ' + (text('leftLabel') || '—') : 'closes —');
+    var pill=$('mlLivePill'); if(pill){var pa=text('gfPrintAge')||''; pill.textContent=/DELAYED/.test(pa)?'● DELAYED':/LIVE/.test(pa)?'● LIVE':'● WAITING';}
     set('mlLiveMeta', 'model snapshot · ' + (text('gfPrintAge') || 'WAITING · updated —') +
       ' · ticker + odds live while visible');
     // Price discipline mirror (ask/max parsed from frozen render spCost)
