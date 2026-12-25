@@ -627,11 +627,11 @@ html[data-theme="light"] #gfBottomNav button{color:#5b4a86}html[data-theme="ligh
   <p class="mut">Full course, terms, cheat sheet and quiz live in the 🎓 Learn tab below. Display-only, zero weight.</p></div></div>
 
 </div>
-<nav id="gfBottomNav" aria-label="Shortcuts">
- <button type="button" data-gfnav="call" class="on">⚡ Call</button>
- <button type="button" data-gfnav="record">✦ Record</button>
+<nav id="gfBottomNav" aria-label="Prophet tabs">
+ <button type="button" data-gfnav="call" class="on" aria-current="page">⚡ Call</button>
  <button type="button" data-gfnav="chart">📈 Chart</button>
  <button type="button" data-gfnav="learn">🎓 Learn</button>
+ <button type="button" data-gfnav="record">✦ Record</button>
  <button type="button" data-gfnav="more">▦ More</button>
 </nav>
 <footer class="sub" style="text-align:center;margin-top:18px">Earning the name — one graded call at a time.<br>Paper only · v1.4.1 frozen</footer>
@@ -1879,7 +1879,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 <!-- Error reporting: inert until sentry-config.js holds a real DSN + SDK URL. -->
 <script src="sentry-config.js"></script>
 <script src="observability.js"></script>
-<!-- Optional login (App Store build only; guest mode = full access).
+<!-- Optional login (guest/signed-in = Free delayed; Pro $25/mo = live).
      Reversible: remove these three lines to drop login entirely. -->
 <script src="vendor/supabase.js"></script>
 <script src="auth-config.js"></script>

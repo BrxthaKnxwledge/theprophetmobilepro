@@ -1,9 +1,10 @@
-/* The Prophet — OPTIONAL login (guest mode = full access, no gate).
+/* The Prophet — OPTIONAL login, aligned with free/Pro tiers.
+   Guest = Free delayed call + public record. Signed-in = same Free
+   tier + synced preferences/push/saved windows (sign-in alone does
+   NOT unlock live). Prophet Pro ($25/month, 7-day trial) = live call.
    Sign in with Apple (native Capacitor plugin) + email magic link,
-   backend Supabase. Paper-only unchanged: an account syncs preferences,
-   personal push alerts, and saved windows. It never connects to any
-   trading/gambling/financial account, and holds no money.
-   Unconfigured backend => every call resolves to a friendly guest state. */
+   backend Supabase. Paper-only unchanged; no trading account, no money.
+   Unconfigured backend => friendly guest Free state, never fake Pro. */
 (function () {
   'use strict';
   var cfg = window.ProphetAuthConfig || {};
@@ -27,7 +28,7 @@
     renderAccountButton();
   }
   function notConfigured() {
-    return { ok: false, error: 'Accounts are not switched on yet. Guest mode has everything.' };
+    return { ok: false, error: 'Accounts are not switched on yet. Guest Free (delayed call + public record) keeps working.' };
   }
 
   /* ---------- guest preferences (localStorage, same keys the app uses) --- */
@@ -161,7 +162,7 @@
       // User cancelled the Apple sheet: not an error worth alarming about.
       var msg = (e && (e.message || e.code)) || '';
       if (/cancel/i.test(String(msg))) return { ok: false, cancelled: true };
-      return { ok: false, error: 'Apple sign-in failed. Guest mode still has everything.' };
+      return { ok: false, error: 'Apple sign-in failed. Guest Free (delayed) still works.' };
     });
   }
 
@@ -222,10 +223,41 @@
     if (msgEl) { msgEl.textContent = t; }
     if (sheet && t) sheet.style.display = 'flex';
   }
+  function tierInfo() {
+    var owner = false;
+    try { owner = localStorage.getItem('prophet.ownerPreview') === '1'; } catch (e) {}
+    var T = window.ProphetTiers;
+    if (T && T.isOwnerPreview && T.isOwnerPreview()) owner = true;
+    var pro = owner || !!(T && T.isPro && T.isPro());
+    var st = (T && T.state && T.state()) || {};
+    var trialDays = (T && T.trialDaysLeft && T.trialDaysLeft());
+    return { ownerPreview: owner, pro: pro, trialing: !!st.trialing,
+      trialDays: trialDays, signedIn: !!session };
+  }
+  function tierLabel() {
+    var t = tierInfo();
+    if (t.ownerPreview) return '🔮 Pro · Owner preview';
+    if (t.pro && t.trialing) return '🔮 Pro trial' + (t.trialDays != null ? ' · ' + t.trialDays + 'd left' : '');
+    if (t.pro) return '🔮 Pro · Live';
+    return t.signedIn ? '👤 Account · Free' : '👤 Sign in · Free';
+  }
+  function tierStatusText() {
+    var t = tierInfo();
+    if (t.ownerPreview) return 'Current tier: Pro · Owner preview (this device only, not a subscription) — live call unlocked. Sign-in is separate and optional.';
+    if (t.pro && t.trialing) return 'Current tier: Prophet Pro trial — live call unlocked. Then $25/month unless cancelled.';
+    if (t.pro) return 'Current tier: Prophet Pro ($25/month) — live call unlocked.';
+    if (t.signedIn) return 'Current tier: Signed-in Free — delayed previous call + public record, plus synced preferences/saved windows. Signing in alone does not unlock the live call; Pro ($25/month, 7-day trial) does.';
+    return 'Current tier: Guest Free — delayed previous call + public record, no account needed. Sign in for sync (still Free), or Pro ($25/month, 7-day trial) for the live call.';
+  }
   function renderAccountButton() {
     if (!accountBtn) return;
-    accountBtn.textContent = session ? '👤 Account' : '👤 Sign in';
+    accountBtn.textContent = tierLabel();
+    accountBtn.setAttribute('aria-label', tierLabel() + '. Open account and tier options.');
+    accountBtn.title = tierStatusText();
   }
+  document.addEventListener('prophet:tier', function () {
+    renderAccountButton(); refreshSheet();
+  });
   function buildUI() {
     // UI polish 2026-12-25: pill mounts in-flow in the header slot so it
     // can never overlay the title; fixed fallback only if slot absent.
@@ -248,14 +280,34 @@
       'color:#f6f1ff;font-family:-apple-system,system-ui,sans-serif');
     card.appendChild(el('div', 'font-size:20px;font-weight:850', '🔮 The Prophet account'));
     card.appendChild(el('div', 'color:#bdb0dc;font-size:13px;line-height:1.5;margin:6px 0 14px',
-      'Optional. Guest mode has the full app — every call, the record, alerts on this device. ' +
-      'An account only syncs your preferences, personal push alerts, and saved windows across devices. ' +
-      'Paper only: no trading account, no money, ever.'));
+      'Optional. Guest Free and signed-in Free both show the delayed previous call plus the ' +
+      'full public record; an account only syncs preferences, personal push alerts, and saved ' +
+      'windows. Prophet Pro ($25/month, 7-day free trial) unlocks the live call. ' +
+      'Same model and record on every tier. Paper only: no trading account, no money, ever.'));
+    var tierBox = el('div',
+      'border:1px solid rgba(196,160,255,.35);border-radius:14px;padding:12px;' +
+      'background:rgba(124,58,237,.12);color:#e9e2ff;font-size:13px;line-height:1.55;margin-bottom:12px');
+    tierBox.id = 'prophet-auth-tier';
+    tierBox.setAttribute('role', 'status');
+    card.appendChild(tierBox);
+    var proBtn = el('button',
+      'width:100%;padding:13px;border-radius:14px;border:1px solid #a855f7;font-size:15px;' +
+      'font-weight:800;color:#fff;background:rgba(124,58,237,.35);margin-bottom:10px',
+      '🔮 Prophet Pro — live call');
+    proBtn.id = 'prophet-auth-pro';
+    proBtn.onclick = function () {
+      sheet.style.display = 'none';
+      if (window.ProphetTiers && ProphetTiers.showPaywall) ProphetTiers.showPaywall('account');
+    };
+    card.appendChild(proBtn);
+    card.appendChild(el('div', 'color:#8b7bb8;font-size:11.5px;line-height:1.5;margin:0 0 12px',
+      'Honest gating: on the web, Free hiding of live values is UI-level until the ' +
+      'server-gated feed ships; the lifetime record is never paywalled.'));
 
     var guestBtn = el('button',
       'width:100%;padding:14px;border-radius:14px;border:0;font-size:15px;font-weight:800;color:#fff;' +
       'background:linear-gradient(90deg,#7c3aed,#a855f7);margin-bottom:10px',
-      'Continue as guest');
+      'Continue as guest · Free delayed');
     guestBtn.onclick = function () { sheet.style.display = 'none'; };
     card.appendChild(guestBtn);
 
@@ -305,17 +357,17 @@
       'width:100%;padding:12px;border-radius:14px;font-size:14px;font-weight:700;color:#f6f1ff;' +
       'background:rgba(0,0,0,.3);border:1px solid rgba(196,160,255,.4);margin-bottom:8px', 'Sign out');
     outBtn.onclick = function () {
-      signOut().then(function () { showSheetMessage('Signed out. Guest mode, full access.'); refreshSheet(); });
+      signOut().then(function () { showSheetMessage('Signed out. Guest Free — delayed call + public record.'); refreshSheet(); });
     };
     signedInBox.appendChild(outBtn);
     var delBtn = el('button',
       'width:100%;padding:12px;border-radius:14px;font-size:14px;font-weight:700;color:#fecdd3;' +
       'background:rgba(80,10,25,.35);border:1px solid rgba(251,113,133,.55)', 'Delete my account');
     delBtn.onclick = function () {
-      if (!window.confirm('Delete your account and all synced data (preferences, push tokens, saved windows)? This cannot be undone. Guest mode keeps working.')) return;
+      if (!window.confirm('Delete your account and all synced data (preferences, push tokens, saved windows)? This cannot be undone. Guest Free keeps working.')) return;
       showSheetMessage('Deleting account…');
       deleteAccount().then(function (r) {
-        showSheetMessage(r.ok ? 'Account deleted. You are in guest mode.' : r.error);
+        showSheetMessage(r.ok ? 'Account deleted. You are on Guest Free (delayed).' : r.error);
         refreshSheet();
       });
     };
@@ -331,11 +383,22 @@
     if (!configured) showSheetMessage('');
   }
   function refreshSheet() {
+    var tierBox = document.getElementById('prophet-auth-tier');
+    if (tierBox) tierBox.textContent = tierStatusText();
+    var proBtn = document.getElementById('prophet-auth-pro');
+    if (proBtn) {
+      var t = tierInfo();
+      proBtn.textContent = t.ownerPreview ? '🔮 Pro · Owner preview — view options'
+        : t.pro ? '🔮 Prophet Pro — view / manage'
+        : '🔮 Start 7-day free trial — live call ($25/month after)';
+    }
+    renderAccountButton();
     var box = document.getElementById('prophet-auth-signedin');
     var who = document.getElementById('prophet-auth-who');
     if (!box) return;
     box.style.display = session ? 'block' : 'none';
-    if (who && session) who.textContent = 'Signed in as ' + (session.user.email || session.user.id);
+    if (who && session) who.textContent = 'Signed in as ' + (session.user.email || session.user.id) +
+      ' · ' + (tierInfo().pro ? 'Pro' : 'Free (delayed)');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildUI);
   else buildUI();
@@ -351,6 +414,7 @@
     deleteAccount: deleteAccount,
     saveWindow: saveWindow,
     registerPushToken: registerPushToken,
+    tierInfo: tierInfo, tierLabel: tierLabel,
     openSheet: function () { if (sheet) { sheet.style.display = 'flex'; refreshSheet(); } }
   };
   emit();

@@ -172,9 +172,9 @@
     }
   }
 
-  /* --- 8. Bottom nav shortcuts into existing Space sections ------------
-     Call=Quick top · Record=Full §3 (public) ·
-     Chart=Full §2 market charts · More=More mode. Density pills stay. */
+  /* --- 8. Bottom nav: Call · Chart · Learn · Record · More ----------
+     Call=Quick top · Chart=Full §2 market · Learn=learn.js view ·
+     Record=Full §3 (public) · More=More mode. Density pills stay. */
   var activeNav = 'call';
   function paintNav() {
     document.querySelectorAll('#gfBottomNav button').forEach(function (b) {
