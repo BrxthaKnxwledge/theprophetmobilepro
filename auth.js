@@ -1,8 +1,8 @@
 /* The Prophet — OPTIONAL login (guest mode = full access, no gate).
    Sign in with Apple (native Capacitor plugin) + email magic link,
    backend Supabase. Paper-only unchanged: an account syncs preferences,
-   personal push alerts, and saved windows. It never connects to Kalshi
-   or any trading/gambling/financial account, and holds no money.
+   personal push alerts, and saved windows. It never connects to any
+   trading/gambling/financial account, and holds no money.
    Unconfigured backend => every call resolves to a friendly guest state. */
 (function () {
   'use strict';

@@ -1,6 +1,6 @@
 /* The Prophet — native bridge (Capacitor). No-ops on the web/PWA.
    Paper-only: notifications are informational alerts about paper calls.
-   No orders, no real-money trading, no Kalshi account linking. */
+   No orders, no real-money trading, no trading-account linking. */
 (function () {
   'use strict';
   var Cap = window.Capacitor;

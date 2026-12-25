@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<title>The Prophet — Bitcoin 15-Minute Kalshi Analyzer</title>
+<title>The Prophet — BTC 15-Minute Analyzer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;800&family=Chakra+Petch:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>:root{--bg:#050208;--acc:#7c3aed;--up:#2ee6a8;--down:#ff7d8f;--warn:#f6c453;--txt:#f3efff;--mut:#bdb0dc;--line:rgba(167,139,250,.35);--card:rgba(29,15,61,.72)}
@@ -251,7 +251,7 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
 <header>
 <div class="headRow"><div class="headMark"><img src="ball.png" alt="The Prophet crystal ball"></div>
 <div class="headTitles"><h1>THE PROPHET</h1>
-<div class="sub" style="letter-spacing:2px">BITCOIN 15-MINUTE KALSHI ANALYZER</div></div>
+<div class="sub" style="letter-spacing:2px">BTC 15-MINUTE ANALYZER</div></div>
 <div id="authSlot"></div></div>
 <div class="tagline">Earning the name — one graded call at a time.</div>
 <div class="paperBanner">⚠ PAPER MODE — paper only · no orders · no real-money trading · no guaranteed calls</div>
@@ -277,7 +277,7 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
   <div class="small mut">Then $25/month, cancel anytime. Have a promo code? Open Pro and tap “Have a promo code?”</div>
  </div>
  <div class="liveOnly">
-  <div class="waitbox small" id="waitingState"><b>Waiting on the next print.</b> No call until Kalshi + spot land — dashes mean “not in yet,” never a guess.</div>
+  <div class="waitbox small" id="waitingState"><b>Waiting on the next print.</b> No call until market + spot land — dashes mean “not in yet,” never a guess.</div>
   <div class="heroGrid"><div class="heroMain">
    <div class="plainVerdict notrade" id="plainVerdict">Waiting on the next print.</div>
    <div class="spDecision notrade" id="spDecision">WAITING</div>
@@ -317,7 +317,7 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
   <h3>Flip risk <span class="mut" id="spFlipVal">—</span></h3>
   <div class="gauge"><i id="spFlipBar"></i><div class="tick" style="left:35%"></div></div>
   <div class="row"><span>Model P(UP)</span><b id="spModelP">—</b></div>
-  <div class="row"><span>Kalshi-implied P(UP)</span><b id="spImpliedP">—</b></div>
+  <div class="row"><span>Market-implied P(UP)</span><b id="spImpliedP">—</b></div>
   <div class="row"><span>Prophet-blended P(UP)</span><b id="spBlendedP">—</b></div>
   <div class="small mut" id="spTouch">Touch odds: —</div>
   <div class="small mut" id="spAgreement">Agreement —</div>
@@ -326,7 +326,7 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
   <div class="row small"><span class="good" id="spBuyLab">Buyers —</span><span class="bad" id="spSellLab">Sellers —</span></div>
   <div class="row"><span>Spot vs target</span><b id="estimate">—</b></div>
   <div class="row"><span>Yes / No odds</span><b><span class="good" id="centUp">—</span> / <span class="bad" id="centDown">—</span></b></div>
-  <div class="small mut">Estimate is a BRTI approximation, never grading. Settlement = official Kalshi/CF Benchmarks.</div>
+  <div class="small mut">Estimate is a BRTI approximation, never grading. Settlement = official CF Benchmarks settlement.</div>
  </div>
  <div class="row"><span>Record</span><b id="spRecordStrip">snapshot loading…</b></div>
  <div class="row"><span>$5 book (paper)</span><b id="topBook5">snapshot loading…</b></div>
@@ -390,7 +390,7 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
   <canvas id="gfContractChart" class="contract" width="700" height="260"></canvas>
   <div class="row small"><span class="good">— Yes ask</span><b id="gfContractLab">collecting while open…</b><span class="bad">— No ask</span></div>
   <canvas id="contractChart" class="contract" width="700" height="260"></canvas>
-  <div class="small mut" id="contractNote">Leading-side ask sampled while open — actual Kalshi price, not model probability. Amber dashed = max entry. Seeded while open only, never backfilled.</div>
+  <div class="small mut" id="contractNote">Leading-side ask sampled while open — actual market price, not model probability. Amber dashed = max entry. Seeded while open only, never backfilled.</div>
  </div>
  <div class="card liveOnly"><div class="mlHead"><h2>✦ Live Tape · buyers &amp; sellers</h2><span class="tag">display-only · zero weight</span></div>
   <div class="small" id="mlTapeSummary">Tape loading…</div>
@@ -404,12 +404,12 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
  <div class="card liveOnly"><h2>2 · Risk &amp; 3 · Market</h2>
   <div class="mlTiles3">
    <div class="tile"><div class="lab">SPOT · LIVE</div><div class="val" id="mlRiskSpot">—</div><div class="note">BRTI approx, not official</div></div>
-   <div class="tile"><div class="lab">TARGET</div><div class="val" id="target" style="font-size:16px">—</div><div class="note">official via Kalshi</div></div>
+   <div class="tile"><div class="lab">TARGET</div><div class="val" id="target" style="font-size:16px">—</div><div class="note">official window target</div></div>
    <div class="tile"><div class="lab">DISTANCE</div><div class="val" id="mlRiskDist">—</div><div class="note">above / below target</div></div>
    <div class="tile"><div class="lab">TIME LEFT</div><div class="val" id="mlRiskTime">—</div><div class="note" id="mlRiskMinute">minute — of 15</div></div>
    <div class="tile"><div class="lab">FLIP RISK · LIVE</div><div class="val" id="mlRiskFlip">—</div><div class="note">gate ≤35%</div></div>
    <div class="tile"><div class="lab">FLOW · LIVE</div><div class="val" id="mlRiskFlow">—</div><div class="note">buyers vs sellers</div></div>
-   <div class="tile"><div class="lab">YES / NO ASK</div><div class="val" id="mlRiskOdds">—</div><div class="note">Kalshi odds live</div></div>
+   <div class="tile"><div class="lab">YES / NO ASK</div><div class="val" id="mlRiskOdds">—</div><div class="note">market odds live</div></div>
    <div class="tile"><div class="lab">MAX WORTH PAYING</div><div class="val" id="rrMax" style="font-size:16px">—</div><div class="note">never lowered to force a trade</div></div>
    <div class="tile"><div class="lab">EV AT ASK</div><div class="val" id="rrEv" style="font-size:16px">—</div><div class="note">after fees, per contract</div></div>
    <div class="tile"><div class="lab">FLIP NEEDS</div><div class="val" id="flipneeds" style="font-size:14px">—</div><div class="note">move to cross target</div></div>
@@ -487,7 +487,7 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
  <div class="card liveOnly"><h2>Live Tickers · Telemetry</h2><div class="small" id="spTelemetry">—</div>
   <h3>Momentum</h3><div class="small" id="spMomentum">—</div></div>
  <div class="card" id="gcCard"><h2>Chart · BTC vs target <span class="tag">shadow/context · display-only · zero weight</span></h2>
-  <div class="small mut">Context chart — <b>not the source of the call</b>. Spot is a BRTI approximation, never grading; target is the Kalshi floor_strike.</div>
+  <div class="small mut">Context chart — <b>not the source of the call</b>. Spot is a BRTI approximation, never grading; target is the official window strike.</div>
   <div class="gcTiles">
    <div class="tile"><div class="lab">BTC SPOT (EST.)</div><div class="val" id="gcSpot">—</div></div>
    <div class="tile"><div class="lab">TARGET</div><div class="val" id="gcTarget">—</div></div>
@@ -540,7 +540,7 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
   <button class="act" id="exportCsv">Export session CSV</button><button class="act" id="clearSession">Clear session</button>
   <div id="sessionLog" class="small"></div></div>
  <div class="card"><h2>Learning</h2><div class="small">
-  <p><b>Flip risk</b> = minority probability. <b>EV after fees</b> uses Kalshi taker fee 0.07·P·(1−P). <b>Max worth paying</b> = fair − fee − margin; ask above max = NO TRADE. <b>Grade A–D</b> = evidence quality, not confidence.</p>
+  <p><b>Flip risk</b> = minority probability. <b>EV after fees</b> uses the market taker fee 0.07·P·(1−P). <b>Max worth paying</b> = fair − fee − margin; ask above max = NO TRADE. <b>Grade A–D</b> = evidence quality, not confidence.</p>
   <p><b>RSI</b> &gt;75 overbought, &lt;25 oversold. <b>EMA stack</b> 9&gt;21&gt;50 bullish; tangled = chop. <b>VWAP</b> above = buyers in control.</p>
   <p class="mut">Muse Library Spaces: Learn The Prophet Terms · Prophet Trading Course · Chart Reading Cheat Sheet. Display-only, zero weight.</p></div></div>
 
@@ -580,7 +580,7 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
 <footer class="sub" style="text-align:center;margin-top:18px">Earning the name — one graded call at a time.<br>Paper only · v1.4.1 frozen</footer>
 
 <script>
-// The Prophet v1.4.1 frozen model — faithful JS port of kalshi_signal_bot.py
+// The Prophet v1.4.1 frozen model — faithful JS port of the frozen signal bot
 // (evaluate / btc_context math / compute_indicators / session / flow /
 //  extras_score / grade / price value / three jobs / high-confidence).
 // Calibration pin: model 1.4.1, pinned_effective_s 1.0194,
@@ -1114,6 +1114,7 @@ const SESSION_STATS={"overall":{"n":35040,"up_rate":0.495662,"median_abs_move_pc
 const $=id=>document.getElementById(id);
 const fmt$=v=>v==null||isNaN(v)?'—':'$'+Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const PROXY='https://prophet-kalshi-proxy.marquezmcd1.workers.dev';
+const dispName=n=>({'Kalshi book':'Market book','Kalshi taker flow':'Market taker flow'}[n]||n); // display rename only; frozen model labels unchanged
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='tab-'+b.dataset.tab));window.scrollTo(0,0);});
@@ -1148,7 +1149,7 @@ async function pollMarket(){try{
   S.kalshiFlow={book_imbalance:round(imbalance(yd,nd),3),yes_bid_depth:Math.round(yd),no_bid_depth:Math.round(nd),
    trade_imbalance:round(imbalance(yv,nv),3),yes_taker_volume:Math.round(yv),no_taker_volume:Math.round(nv)};
  }catch(e){S.kalshiFlow={};}
-}catch(e){S.feedErr.kalshi='Kalshi unavailable (proxy/CORS/rate limit)';}render();}
+}catch(e){S.feedErr.kalshi='Market feed unavailable (proxy/CORS/rate limit)';}render();}
 async function pollSpot(){try{const t=await jget('https://api.exchange.coinbase.com/products/BTC-USD/ticker');
  S.spot=parseFloat(t.price);S.spotT=Date.now();delete S.feedErr.spot;
  if(S.mkt){const mins=(new Date(S.mkt.close_time)-Date.now())/60000;
@@ -1376,7 +1377,7 @@ function render(){
  $('quickCard').classList.toggle('grey',!!stale);
  $('staleAlarm').innerHTML=stale?'<div class="badbox">⚠ STALE DATA — a feed is &gt;10s old. Call greyed out; do not act on it.</div>':'';
  if(!S.mkt||!S.spot){
-  const missing=[!S.mkt?'Kalshi window':null,!S.spot?'BTC spot':null].filter(Boolean).join(' + ');
+  const missing=[!S.mkt?'BTC 15-min window':null,!S.spot?'BTC spot':null].filter(Boolean).join(' + ');
   $('waitingState').style.display='';
   $('waitingState').innerHTML='<b>Waiting on the next print.</b> Still missing: '+missing+'. No call is shown until both land — dashes mean “not in yet,” never a guess.'+(Object.keys(S.feedErr).length?' Feed note: '+Object.values(S.feedErr).join('; ')+'.':'')+' Retrying automatically.';
   $('heroCall').textContent='Waiting on the next print.';
@@ -1445,7 +1446,7 @@ function render(){
  recordReading(m,r,market,flow,mins);
  renderCheckpoints(m);renderReversal(m);renderChart(ctx);renderTape(flow);
  $('disagree').innerHTML=r.disagreement.indicators.map(i=>
-  (i.relation==='supporting'?'▲':i.relation==='contradicting'?'▼':'•')+' <b>'+i.name+'</b> '+i.signal+' — <span class="mut">'+i.value+'</span>').join('<br>')
+  (i.relation==='supporting'?'▲':i.relation==='contradicting'?'▼':'•')+' <b>'+dispName(i.name)+'</b> '+i.signal+' — <span class="mut">'+i.value+'</span>').join('<br>')
   +'<br>Agreement '+r.disagreement.agreement_score.toFixed(2);
  // One Thing to Watch (rule-based priority)
  $('oneThing').textContent=oneThing(r,market,mins,stale,ctx);
@@ -1644,7 +1645,7 @@ function renderSpace(r,market,mins,stale,ctx,flow){
  set('spDecision2',jobs.final_recommendation+' · '+side+' '+p.confidence_pct.toFixed(1)+'% · grade '+r.signal_strength.grade);
  set('spChecks',jobs.checks.map(c=>(c.passed?'PASS ':'FAIL ')+c.check+' — '+c.value).join('\n'));
  const top=r.disagreement.indicators.slice(0,3);
- $('spReasoning').innerHTML=top.map(i=>(i.relation==='supporting'?'▲':i.relation==='contradicting'?'▼':'•')+' <b>'+i.name+'</b> '+i.signal+' — <span class="mut">'+i.value+'</span>').join('<br>');
+ $('spReasoning').innerHTML=top.map(i=>(i.relation==='supporting'?'▲':i.relation==='contradicting'?'▼':'•')+' <b>'+dispName(i.name)+'</b> '+i.signal+' — <span class="mut">'+i.value+'</span>').join('<br>');
  set('spFinalRec',jobs.final_recommendation+' — '+side+' '+p.confidence_pct.toFixed(1)+'% · ask '+askC.toFixed(1)+'¢ vs max '+(maxC==null?'—':maxC.toFixed(1)+'¢'));
  set('spUncertainty','Flip risk '+r.flip.flip_risk_pct.toFixed(1)+'% ('+r.flip.flip_risk_label+') · regime '+ctx.live.regime.label+' · tempering '+ctx.live.regime.tempering);
  set('spJobsA','A · Predict direction: '+side+' '+p.confidence_pct.toFixed(1)+'% (UP '+p.up_pct.toFixed(1)+' / DOWN '+p.down_pct.toFixed(1)+')');

@@ -89,7 +89,7 @@
   }
 
   /* --- 4. Edge vs market in hero ----------------------------------------
-     Model P(UP) vs Kalshi-implied P(UP), signed toward the called side. */
+     Model P(UP) vs market-implied P(UP), signed toward the called side. */
   function renderEdge() {
     var el = $('gfEdge');
     if (!el) return;

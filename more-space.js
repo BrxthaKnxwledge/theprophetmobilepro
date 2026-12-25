@@ -129,7 +129,7 @@
       (text('gfPrintAge') || 'print —') + ' · ~1s while visible, pauses hidden');
     set('mlTickerDist', (text('stripDist') || '—') + ' ' +
       (text('stripDistNote') || 'vs target') + ' · target ' +
-      (text('stripTarget') || '—') + ' · amber dashed = official Kalshi target on chart');
+      (text('stripTarget') || '—') + ' · amber dashed = official window target on chart');
     var left = text('stripLeft');
     var mins = num(left);
     set('mlFinalNote', mins != null && mins < 3 ?
@@ -160,7 +160,7 @@
     set('mlRiskOdds', (text('centUp') || '—') + ' / ' + (text('centDown') || '—'));
     set('mlRiskReversal', text('engReversal') || text('reversal') || 'watching');
     set('mlModelVsMarket', 'Model vs market: model P(UP) ' +
-      (text('spModelP') || '—') + ' · Kalshi-implied ' +
+      (text('spModelP') || '—') + ' · market-implied ' +
       (text('spImpliedP') || '—') + ' · ' + (text('gfEdge') || '') +
       ' · agreement ' + (text('spAgreement') || '—'));
     var sig = text('signalsList');
