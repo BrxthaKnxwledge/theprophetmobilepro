@@ -1,10 +1,12 @@
-/* The Prophet — OPTIONAL login, aligned with free/Pro tiers.
-   Guest = Free delayed call + public record. Signed-in = same Free
-   tier + synced preferences/push/saved windows (sign-in alone does
-   NOT unlock live). Prophet Pro ($25/month, 7-day trial) = live call.
-   Sign in with Apple (native Capacitor plugin) + email magic link,
-   backend Supabase. Paper-only unchanged; no trading account, no money.
-   Unconfigured backend => friendly guest Free state, never fake Pro. */
+/* The Prophet — OPTIONAL login. Guest Free = delayed previous call +
+   full public record; signed-in Free = same delayed call + sync;
+   sign-in alone never unlocks the live call (that is Pro, tiers.js).
+   Methods: create username+email+password, sign in with username-or-
+   email + password, Sign in with Google, Sign in with Apple (native
+   plugin), email magic link. Backend Supabase Auth. Paper-only
+   unchanged: an account syncs preferences, personal push alerts, and
+   saved windows. It never connects to any trading/gambling/financial
+   account, and holds no money. Unconfigured backend => friendly guest. */
 (function () {
   'use strict';
   var cfg = window.ProphetAuthConfig || {};
@@ -17,7 +19,8 @@
 
   if (configured && window.supabase && window.supabase.createClient) {
     client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+      auth: { persistSession: true, autoRefreshToken: true, flowType: 'pkce',
+        detectSessionInUrl: !isNative } // web: Google/magic-link return in URL
     });
   }
 
@@ -28,7 +31,7 @@
     renderAccountButton();
   }
   function notConfigured() {
-    return { ok: false, error: 'Accounts are not switched on yet. Guest Free (delayed call + public record) keeps working.' };
+    return { ok: false, error: 'Accounts are not switched on yet. Guest Free — delayed call + full public record — keeps working with no account.' };
   }
 
   /* ---------- guest preferences (localStorage, same keys the app uses) --- */
@@ -72,6 +75,9 @@
   /* ---------- session lifecycle ----------------------------------------- */
   function onSession(s) {
     session = s || null;
+    if (session && !isNative && /[?&#](code|access_token)=/.test(location.href)) {
+      try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    }
     emit();
     if (session) {
       mergeGuestPrefs();
@@ -162,7 +168,7 @@
       // User cancelled the Apple sheet: not an error worth alarming about.
       var msg = (e && (e.message || e.code)) || '';
       if (/cancel/i.test(String(msg))) return { ok: false, cancelled: true };
-      return { ok: false, error: 'Apple sign-in failed. Guest Free (delayed) still works.' };
+      return { ok: false, error: 'Apple sign-in failed. Guest mode still has everything.' };
     });
   }
 
@@ -178,6 +184,114 @@
       return r.error ? { ok: false, error: r.error.message }
         : { ok: true, message: 'Check your email — tap the link and you will land back here signed in.' };
     });
+  }
+
+  /* ---------- username / password + Google ------------------------------ */
+  function normalizeUsername(u) { return String(u || '').trim().toLowerCase(); }
+  function validUsername(u) { return /^[a-z0-9_]{3,20}$/.test(u); }
+  function validEmail(e) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e); }
+  function friendlyAuthError(r, fallback) {
+    var m = (r && r.error && r.error.message) || fallback || 'Something went wrong. Try again.';
+    if (/already registered|already exists/i.test(m)) return 'That email already has an account. Sign in instead.';
+    if (/invalid login credentials/i.test(m)) return 'Username/email or password does not match.';
+    if (/email not confirmed/i.test(m)) return 'Confirm your email first — tap the link we sent, then sign in.';
+    if (/password/i.test(m) && /weak|short|least/i.test(m)) return 'Password too weak. Use at least 8 characters.';
+    if (/rate|too many/i.test(m)) return 'Too many tries. Wait a minute and try again.';
+    return m;
+  }
+
+  // Create account: username (public, unique) + email (login + recovery)
+  // + password. Supabase emails a confirmation link when "Confirm email"
+  // is on (recommended); session may be null until confirmed.
+  function signUpWithPassword(username, email, password) {
+    if (!client) return Promise.resolve(notConfigured());
+    username = normalizeUsername(username);
+    email = String(email || '').trim();
+    if (!validUsername(username)) {
+      return Promise.resolve({ ok: false, error: 'Username: 3–20 characters, letters, numbers, underscore.' });
+    }
+    if (!validEmail(email)) return Promise.resolve({ ok: false, error: 'Enter a valid email address.' });
+    if (String(password || '').length < 8) {
+      return Promise.resolve({ ok: false, error: 'Password needs at least 8 characters.' });
+    }
+    return client.rpc('username_available', { p_username: username }).then(function (chk) {
+      if (chk && chk.data === false) return { ok: false, error: 'That username is taken. Pick another.' };
+      return client.auth.signUp({
+        email: email, password: password,
+        options: {
+          emailRedirectTo: isNative ? cfg.authCallbackUrl : cfg.webRedirectUrl,
+          data: { username: username, display_name: username }
+        }
+      }).then(function (r) {
+        if (r.error) return { ok: false, error: friendlyAuthError(r) };
+        if (r.data && r.data.session) { onSession(r.data.session); return { ok: true, message: 'Account created. Welcome, ' + username + '.' }; }
+        return { ok: true, needsConfirm: true,
+          message: 'Account created. Check your email, tap confirm, then sign in.' };
+      });
+    }).catch(function () { return { ok: false, error: 'Could not reach accounts. Guest Free still works.' }; });
+  }
+
+  // Sign in with username OR email + password.
+  function signInWithPassword(identifier, password) {
+    if (!client) return Promise.resolve(notConfigured());
+    identifier = String(identifier || '').trim();
+    if (!identifier || !password) {
+      return Promise.resolve({ ok: false, error: 'Enter your username or email, and password.' });
+    }
+    function attempt(email) {
+      return client.auth.signInWithPassword({ email: email, password: password })
+        .then(function (r) {
+          if (r.error) return { ok: false, error: friendlyAuthError(r) };
+          onSession(r.data.session);
+          return { ok: true, message: 'Signed in. Welcome back.' };
+        });
+    }
+    if (validEmail(identifier)) return attempt(identifier);
+    if (!cfg.allowUsernameSignIn) {
+      return Promise.resolve({ ok: false, error: 'Sign in with your email address.' });
+    }
+    var username = normalizeUsername(identifier);
+    if (!validUsername(username)) {
+      return Promise.resolve({ ok: false, error: 'Enter a valid username or email.' });
+    }
+    return client.rpc('resolve_username_email', { p_username: username }).then(function (r) {
+      // Unknown username gets the same generic message as a bad password.
+      if (!r || r.error || !r.data) return { ok: false, error: 'Username/email or password does not match.' };
+      return attempt(r.data);
+    }).catch(function () { return { ok: false, error: 'Could not reach accounts. Guest Free still works.' }; });
+  }
+
+  function resetPassword(email) {
+    if (!client) return Promise.resolve(notConfigured());
+    email = String(email || '').trim();
+    if (!validEmail(email)) {
+      return Promise.resolve({ ok: false, error: 'Enter the email on your account, then tap Forgot password.' });
+    }
+    return client.auth.resetPasswordForEmail(email, {
+      redirectTo: isNative ? cfg.authCallbackUrl : cfg.webRedirectUrl
+    }).then(function (r) {
+      return r.error ? { ok: false, error: friendlyAuthError(r) }
+        : { ok: true, message: 'If that email has an account, a reset link is on its way.' };
+    });
+  }
+
+  // Sign in with Google via Supabase OAuth. Web redirects to Google and
+  // back to webRedirectUrl; native returns via theprophet://auth-callback
+  // (handled above). Provider must be enabled in Supabase + Google Cloud.
+  function signInWithGoogle() {
+    if (!client) return Promise.resolve(notConfigured());
+    if (cfg.googleEnabled === false) {
+      return Promise.resolve({ ok: false, error: 'Google sign-in is not switched on yet.' });
+    }
+    return client.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: isNative ? cfg.authCallbackUrl : cfg.webRedirectUrl,
+        queryParams: { prompt: 'select_account' }
+      }
+    }).then(function (r) {
+      return r.error ? { ok: false, error: friendlyAuthError(r, 'Google sign-in failed.') } : { ok: true };
+    }).catch(function () { return { ok: false, error: 'Google sign-in failed. Guest Free still works.' }; });
   }
 
   function signOut() {
@@ -223,41 +337,10 @@
     if (msgEl) { msgEl.textContent = t; }
     if (sheet && t) sheet.style.display = 'flex';
   }
-  function tierInfo() {
-    var owner = false;
-    try { owner = localStorage.getItem('prophet.ownerPreview') === '1'; } catch (e) {}
-    var T = window.ProphetTiers;
-    if (T && T.isOwnerPreview && T.isOwnerPreview()) owner = true;
-    var pro = owner || !!(T && T.isPro && T.isPro());
-    var st = (T && T.state && T.state()) || {};
-    var trialDays = (T && T.trialDaysLeft && T.trialDaysLeft());
-    return { ownerPreview: owner, pro: pro, trialing: !!st.trialing,
-      trialDays: trialDays, signedIn: !!session };
-  }
-  function tierLabel() {
-    var t = tierInfo();
-    if (t.ownerPreview) return '🔮 Pro · Owner preview';
-    if (t.pro && t.trialing) return '🔮 Pro trial' + (t.trialDays != null ? ' · ' + t.trialDays + 'd left' : '');
-    if (t.pro) return '🔮 Pro · Live';
-    return t.signedIn ? '👤 Account · Free' : '👤 Sign in · Free';
-  }
-  function tierStatusText() {
-    var t = tierInfo();
-    if (t.ownerPreview) return 'Current tier: Pro · Owner preview (this device only, not a subscription) — live call unlocked. Sign-in is separate and optional.';
-    if (t.pro && t.trialing) return 'Current tier: Prophet Pro trial — live call unlocked. Then $25/month unless cancelled.';
-    if (t.pro) return 'Current tier: Prophet Pro ($25/month) — live call unlocked.';
-    if (t.signedIn) return 'Current tier: Signed-in Free — delayed previous call + public record, plus synced preferences/saved windows. Signing in alone does not unlock the live call; Pro ($25/month, 7-day trial) does.';
-    return 'Current tier: Guest Free — delayed previous call + public record, no account needed. Sign in for sync (still Free), or Pro ($25/month, 7-day trial) for the live call.';
-  }
   function renderAccountButton() {
     if (!accountBtn) return;
-    accountBtn.textContent = tierLabel();
-    accountBtn.setAttribute('aria-label', tierLabel() + '. Open account and tier options.');
-    accountBtn.title = tierStatusText();
+    accountBtn.textContent = session ? '👤 Account' : '👤 Sign in';
   }
-  document.addEventListener('prophet:tier', function () {
-    renderAccountButton(); refreshSheet();
-  });
   function buildUI() {
     // UI polish 2026-12-25: pill mounts in-flow in the header slot so it
     // can never overlay the title; fixed fallback only if slot absent.
@@ -280,29 +363,10 @@
       'color:#f6f1ff;font-family:-apple-system,system-ui,sans-serif');
     card.appendChild(el('div', 'font-size:20px;font-weight:850', '🔮 The Prophet account'));
     card.appendChild(el('div', 'color:#bdb0dc;font-size:13px;line-height:1.5;margin:6px 0 14px',
-      'Optional. Guest Free and signed-in Free both show the delayed previous call plus the ' +
-      'full public record; an account only syncs preferences, personal push alerts, and saved ' +
-      'windows. Prophet Pro ($25/month, 7-day free trial) unlocks the live call. ' +
-      'Same model and record on every tier. Paper only: no trading account, no money, ever.'));
-    var tierBox = el('div',
-      'border:1px solid rgba(196,160,255,.35);border-radius:14px;padding:12px;' +
-      'background:rgba(124,58,237,.12);color:#e9e2ff;font-size:13px;line-height:1.55;margin-bottom:12px');
-    tierBox.id = 'prophet-auth-tier';
-    tierBox.setAttribute('role', 'status');
-    card.appendChild(tierBox);
-    var proBtn = el('button',
-      'width:100%;padding:13px;border-radius:14px;border:1px solid #a855f7;font-size:15px;' +
-      'font-weight:800;color:#fff;background:rgba(124,58,237,.35);margin-bottom:10px',
-      '🔮 Prophet Pro — live call');
-    proBtn.id = 'prophet-auth-pro';
-    proBtn.onclick = function () {
-      sheet.style.display = 'none';
-      if (window.ProphetTiers && ProphetTiers.showPaywall) ProphetTiers.showPaywall('account');
-    };
-    card.appendChild(proBtn);
-    card.appendChild(el('div', 'color:#8b7bb8;font-size:11.5px;line-height:1.5;margin:0 0 12px',
-      'Honest gating: on the web, Free hiding of live values is UI-level until the ' +
-      'server-gated feed ships; the lifetime record is never paywalled.'));
+      'Optional. Guest Free: delayed previous call + full public record, no account needed. ' +
+      'Signed-in Free: same delayed call, plus preferences, alerts, and saved windows synced. ' +
+      'Sign-in alone does not unlock the live call — that is Pro. ' +
+      'Paper only: no trading account, no money, ever.'));
 
     var guestBtn = el('button',
       'width:100%;padding:14px;border-radius:14px;border:0;font-size:15px;font-weight:800;color:#fff;' +
@@ -326,20 +390,111 @@
     };
     card.appendChild(appleBtn);
 
+
+    var googleBtn = el('button',
+      'width:100%;padding:13px;border-radius:14px;border:0;font-size:15px;font-weight:700;' +
+      'background:#fff;color:#1f1f1f;margin-bottom:10px',
+      'G  Sign in with Google');
+    googleBtn.setAttribute('aria-label', 'Sign in with Google');
+    googleBtn.onclick = function () {
+      showSheetMessage('Opening Google sign-in…');
+      signInWithGoogle().then(function (r) {
+        if (!r.ok) showSheetMessage(r.error || 'Google sign-in failed.');
+        refreshSheet();
+      });
+    };
+    card.appendChild(googleBtn);
+
+    card.appendChild(el('div',
+      'text-align:center;color:#8f7fb8;font-size:12px;font-weight:700;letter-spacing:.08em;margin:4px 0 10px',
+      '— OR USERNAME + PASSWORD —'));
+
+    // Create / Sign-in mode toggle
+    var authMode = 'create';
+    var modeRow = el('div', 'display:flex;gap:8px;margin-bottom:10px');
+    var createTab = el('button',
+      'flex:1;padding:11px;border-radius:12px;font-size:14px;font-weight:800;border:1px solid #a855f7;' +
+      'background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff', 'Create account');
+    var signinTab = el('button',
+      'flex:1;padding:11px;border-radius:12px;font-size:14px;font-weight:800;' +
+      'border:1px solid rgba(196,160,255,.4);background:rgba(0,0,0,.3);color:#d8b4fe', 'Sign in');
+    modeRow.appendChild(createTab); modeRow.appendChild(signinTab);
+    card.appendChild(modeRow);
+
+    var inputCss = 'width:100%;padding:13px;border-radius:14px;border:1px solid rgba(196,160,255,.35);' +
+      'background:rgba(0,0,0,.35);color:#f6f1ff;font-size:15px;margin-bottom:8px;box-sizing:border-box';
+    var userEl = el('input', inputCss);
+    userEl.type = 'text'; userEl.placeholder = 'Username (3–20, letters/numbers/_)';
+    userEl.autocomplete = 'username'; userEl.autocapitalize = 'none'; userEl.spellcheck = false;
+    card.appendChild(userEl);
+
     emailEl = el('input',
       'width:100%;padding:13px;border-radius:14px;border:1px solid rgba(196,160,255,.35);' +
       'background:rgba(0,0,0,.35);color:#f6f1ff;font-size:15px;margin-bottom:8px');
-    emailEl.type = 'email'; emailEl.placeholder = 'Email for a magic sign-in link';
+    emailEl.type = 'email'; emailEl.placeholder = 'Email';
     emailEl.autocomplete = 'email'; emailEl.inputMode = 'email';
     card.appendChild(emailEl);
+
+
+    var passEl = el('input', inputCss);
+    passEl.type = 'password'; passEl.placeholder = 'Password (at least 8 characters)';
+    passEl.autocomplete = 'new-password';
+    card.appendChild(passEl);
+
+    var primaryBtn = el('button',
+      'width:100%;padding:14px;border-radius:14px;border:0;font-size:15px;font-weight:800;color:#fff;' +
+      'background:linear-gradient(90deg,#7c3aed,#a855f7);margin-bottom:8px',
+      'Create account');
+    function setMode(m) {
+      authMode = m;
+      var on = 'background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;border:1px solid #a855f7';
+      var off = 'background:rgba(0,0,0,.3);color:#d8b4fe;border:1px solid rgba(196,160,255,.4)';
+      createTab.style.cssText += ';' + (m === 'create' ? on : off);
+      signinTab.style.cssText += ';' + (m === 'signin' ? on : off);
+      userEl.placeholder = m === 'create' ? 'Username (3–20, letters/numbers/_)' : 'Username or email';
+      emailEl.style.display = m === 'create' ? '' : 'none';
+      passEl.placeholder = m === 'create' ? 'Password (at least 8 characters)' : 'Password';
+      passEl.autocomplete = m === 'create' ? 'new-password' : 'current-password';
+      primaryBtn.textContent = m === 'create' ? 'Create account' : 'Sign in';
+      forgotBtn.style.display = m === 'signin' ? '' : 'none';
+    }
+    createTab.onclick = function () { setMode('create'); };
+    signinTab.onclick = function () { setMode('signin'); };
+    primaryBtn.onclick = function () {
+      primaryBtn.disabled = true;
+      showSheetMessage(authMode === 'create' ? 'Creating account…' : 'Signing in…');
+      var work = authMode === 'create'
+        ? signUpWithPassword(userEl.value, emailEl.value, passEl.value)
+        : signInWithPassword(userEl.value, passEl.value);
+      work.then(function (r) {
+        primaryBtn.disabled = false;
+        showSheetMessage(r.ok ? (r.message || 'Signed in. Welcome.') : (r.error || 'Failed.'));
+        if (r.ok && !r.needsConfirm) passEl.value = '';
+        refreshSheet();
+      });
+    };
+    card.appendChild(primaryBtn);
+
+    var forgotBtn = el('button',
+      'width:100%;padding:8px;border:0;background:none;color:#d8b4fe;font-size:13px;font-weight:700;margin-bottom:6px;display:none',
+      'Forgot password?');
+    forgotBtn.onclick = function () {
+      var idf = String(userEl.value || '').trim();
+      showSheetMessage('Sending reset link…');
+      resetPassword(validEmail(idf) ? idf : emailEl.value).then(function (r) {
+        showSheetMessage(r.ok ? r.message : r.error);
+      });
+    };
+    card.appendChild(forgotBtn);
+    setMode('create');
 
     var emailBtn = el('button',
       'width:100%;padding:13px;border-radius:14px;font-size:15px;font-weight:700;color:#f6f1ff;' +
       'background:rgba(0,0,0,.3);border:1px solid #a855f7;margin-bottom:10px',
-      'Email me a sign-in link');
+      'Email me a magic sign-in link instead');
     emailBtn.onclick = function () {
       showSheetMessage('Sending link…');
-      signInWithEmail(emailEl.value).then(function (r) {
+      signInWithEmail(validEmail(String(emailEl.value||'').trim()) ? emailEl.value : userEl.value).then(function (r) {
         showSheetMessage(r.ok ? r.message : r.error);
       });
     };
@@ -357,17 +512,17 @@
       'width:100%;padding:12px;border-radius:14px;font-size:14px;font-weight:700;color:#f6f1ff;' +
       'background:rgba(0,0,0,.3);border:1px solid rgba(196,160,255,.4);margin-bottom:8px', 'Sign out');
     outBtn.onclick = function () {
-      signOut().then(function () { showSheetMessage('Signed out. Guest Free — delayed call + public record.'); refreshSheet(); });
+      signOut().then(function () { showSheetMessage('Signed out. Guest Free — delayed call + record.'); refreshSheet(); });
     };
     signedInBox.appendChild(outBtn);
     var delBtn = el('button',
       'width:100%;padding:12px;border-radius:14px;font-size:14px;font-weight:700;color:#fecdd3;' +
       'background:rgba(80,10,25,.35);border:1px solid rgba(251,113,133,.55)', 'Delete my account');
     delBtn.onclick = function () {
-      if (!window.confirm('Delete your account and all synced data (preferences, push tokens, saved windows)? This cannot be undone. Guest Free keeps working.')) return;
+      if (!window.confirm('Delete your account and all synced data (preferences, push tokens, saved windows)? This cannot be undone. Guest mode keeps working.')) return;
       showSheetMessage('Deleting account…');
       deleteAccount().then(function (r) {
-        showSheetMessage(r.ok ? 'Account deleted. You are on Guest Free (delayed).' : r.error);
+        showSheetMessage(r.ok ? 'Account deleted. You are in Guest Free.' : r.error);
         refreshSheet();
       });
     };
@@ -383,22 +538,11 @@
     if (!configured) showSheetMessage('');
   }
   function refreshSheet() {
-    var tierBox = document.getElementById('prophet-auth-tier');
-    if (tierBox) tierBox.textContent = tierStatusText();
-    var proBtn = document.getElementById('prophet-auth-pro');
-    if (proBtn) {
-      var t = tierInfo();
-      proBtn.textContent = t.ownerPreview ? '🔮 Pro · Owner preview — view options'
-        : t.pro ? '🔮 Prophet Pro — view / manage'
-        : '🔮 Start 7-day free trial — live call ($25/month after)';
-    }
-    renderAccountButton();
     var box = document.getElementById('prophet-auth-signedin');
     var who = document.getElementById('prophet-auth-who');
     if (!box) return;
     box.style.display = session ? 'block' : 'none';
-    if (who && session) who.textContent = 'Signed in as ' + (session.user.email || session.user.id) +
-      ' · ' + (tierInfo().pro ? 'Pro' : 'Free (delayed)');
+    if (who && session) who.textContent = 'Signed in as ' + ((session.user.user_metadata && session.user.user_metadata.username) || session.user.email || session.user.id) + ' · Free (sign-in alone does not unlock live; Pro does)';
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildUI);
   else buildUI();
@@ -409,12 +553,15 @@
     isGuest: function () { return !session; },
     onChange: function (fn) { listeners.push(fn); },
     signInWithApple: signInWithApple,
+    signInWithGoogle: signInWithGoogle,
+    signUpWithPassword: signUpWithPassword,
+    signInWithPassword: signInWithPassword,
+    resetPassword: resetPassword,
     signInWithEmail: signInWithEmail,
     signOut: signOut,
     deleteAccount: deleteAccount,
     saveWindow: saveWindow,
     registerPushToken: registerPushToken,
-    tierInfo: tierInfo, tierLabel: tierLabel,
     openSheet: function () { if (sheet) { sheet.style.display = 'flex'; refreshSheet(); } }
   };
   emit();
