@@ -167,6 +167,24 @@ h3{font-family:'Cormorant Garamond',Georgia,serif;font-size:16px;letter-spacing:
 .headMark{width:56px;height:56px;flex:none}
 .headMark img{width:56px;height:56px;object-fit:cover;border-radius:16px;display:block;box-shadow:0 0 18px rgba(124,58,237,.55)}
 footer.sub{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:15px;color:#e9dcc0}
+/* Header black-band fix 2026-12-25: body::before is position:fixed with no
+   z-index, so it paints above in-flow header content (iOS compositing with
+   backdrop-filter cards can render that layer as a black band). Pin the
+   starfield behind everything and give the header its own stacking context
+   with explicit visible colors/sizes. */
+body::before{z-index:0}
+header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;background:linear-gradient(165deg,rgba(58,34,105,.55),rgba(13,6,32,.35));border:1px solid rgba(167,139,250,.28);border-radius:18px;padding:14px 14px 10px;margin-bottom:4px}
+.headRow{display:flex;align-items:center;gap:12px;min-height:56px}
+.headMark{width:56px;height:56px;flex:0 0 56px}
+.headMark img{width:56px;height:56px;object-fit:cover;border-radius:16px;display:block;opacity:1;visibility:visible}
+.headTitles{flex:1 1 auto;min-width:0}
+.headTitles h1{display:block;font-family:'Cormorant Garamond','Playfair Display',Georgia,serif;font-size:clamp(26px,7vw,40px);font-weight:600;letter-spacing:.14em;line-height:1.05;color:#f3e9d2;margin:0;opacity:1;visibility:visible}
+.headTitles .sub{display:block;color:#cdbcf2;font-size:10.5px;letter-spacing:2px;margin-top:3px;opacity:1}
+.tagline{display:block;color:#e9dcc0;opacity:1;visibility:visible;margin:8px 0 2px}
+.paperBanner{display:block;background:rgba(246,196,83,.16);border:1px solid #f6c453;color:#fde68a;opacity:1;visibility:visible}
+#authSlot{flex:0 0 auto}
+.stickyRecord{z-index:15}
+.card,.density,#freshness{position:relative;z-index:1}
 </style></head><body data-mode="quick">
 <header>
 <div class="headRow"><div class="headMark"><img src="ball.png" alt="The Prophet crystal ball"></div>
