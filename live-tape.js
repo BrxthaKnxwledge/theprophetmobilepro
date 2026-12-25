@@ -181,7 +181,7 @@
   });
   document.addEventListener('prophet:tier', function () { if (isPro()) poll(); else clearLive(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
-  setInterval(function () { if (!document.hidden) poll(); }, 8000);
+  setInterval(function () { if (!document.hidden) poll(); }, 5000);
   setInterval(function () { if (isPro() && !document.hidden && prints.length) render(); }, 1000);
   if (isPro()) poll(); else clearLive();
   window.ProphetLiveTape = {poll:poll, render:render,

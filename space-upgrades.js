@@ -231,7 +231,7 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) tick();
   });
-  setInterval(loadSnap, 300000);
+  setInterval(function(){if(!document.hidden)loadSnap();},60000);
   loadSnap(); tick();
   window.ProphetSpaceUpgrades = {tick: tick, _test: {renderRelease: renderRelease}};
 })();

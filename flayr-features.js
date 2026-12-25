@@ -316,8 +316,9 @@
 
   function tick() { renderPublic(); renderSkip(); }
   document.addEventListener('prophet:tier', tick);
-  setInterval(tick, 2000);
-  setInterval(loadSnap, 300000);
+  setInterval(function(){if(!document.hidden)tick();},1000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){tick();loadSnap();}});
+  setInterval(function(){if(!document.hidden)loadSnap();},60000);
   loadSnap(); tick();
   window.ProphetFlayrFeatures = {
     tick: tick, applyUiVariant: applyUiVariant,

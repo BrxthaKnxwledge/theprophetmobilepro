@@ -1239,7 +1239,8 @@ async function pollCandles(){try{
  const s1=new Date(Date.now()-5*3600e3);
  S.candles1m=map(await jget(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60&start=${s1.toISOString()}&end=${end.toISOString()}`));
 }catch(e){S.feedErr.candles='Coinbase candles unavailable';}render();}
-async function pollTape(){const now=Date.now()/1000;const venues={};
+let tapeInFlight=false;
+async function pollTape(){if(tapeInFlight)return;tapeInFlight=true;try{const now=Date.now()/1000;const venues={};
  const jobs={
   coinbase:async()=>{const d=await jget('https://api.exchange.coinbase.com/products/BTC-USD/trades?limit=500');
    return d.map(t=>[new Date(t.time).getTime()/1000,parseFloat(t.size),t.side==='sell']);},
@@ -1253,7 +1254,7 @@ async function pollTape(){const now=Date.now()/1000;const venues={};
    return d.map(t=>[t.T/1000,parseFloat(t.q),!t.m]);}};
  await Promise.all(Object.entries(jobs).map(async([k,f])=>{try{venues[k]=await f();}catch(e){}}));
  const agg=aggregatedFlow(venues,now);
- S.flow=combineFlow(agg,S.kalshiFlow||{});S.flowT=Date.now();render();}
+ S.flow=combineFlow(agg,S.kalshiFlow||{});S.flowT=Date.now();}finally{tapeInFlight=false;}render();}
 // --- v1.4.1 input parity: multi-exchange BRTI-approx blend, 3-venue
 // funding blend, OKX liquidations, Robinhood divergence (ports of
 // market_data_extras.py + robinhood_feed.py + main() effective-spot rule).
@@ -1359,15 +1360,22 @@ async function robinhoodQuote(){
  return{available:true,price:round(price,2),mark_price:round(price,2),
   source:'Robinhood public web quote (context only; settlement is CF Benchmarks BRTI)'};
 }
-async function pollExtras(){
- const[blend,funding,liq,rh]=await Promise.all([
-  spotBlend().catch(()=>null),fundingOi().catch(()=>null),
-  liquidationsOkx().catch(()=>null),robinhoodQuote().catch(()=>null)]);
- S.blend=blend;S.robinhood=rh;
- if(funding||liq){const score=extrasScore(funding,liq,null);
-  S.extras={...score,funding_oi:funding||{},liquidations:liq||{},spot_blend:blend};}
- else S.extras=null;
- S.extrasT=Date.now();render();}
+let blendInFlight=false,extrasInFlight=false;
+async function pollBlend(){if(blendInFlight)return;blendInFlight=true;
+ try{const[blend,rh]=await Promise.all([spotBlend().catch(()=>null),
+   robinhoodQuote().catch(()=>null)]);
+  if(blend){S.blend=blend;S.blendAt=Date.now();S.blendSpotAt=S.spot||blend.blend_price;}
+  if(rh)S.robinhood=rh;
+  if(S.extras&&blend)S.extras={...S.extras,spot_blend:blend};
+ }finally{blendInFlight=false;}render();}
+async function pollExtras(){if(extrasInFlight)return;extrasInFlight=true;
+ try{const[funding,liq]=await Promise.all([fundingOi().catch(()=>null),
+   liquidationsOkx().catch(()=>null)]);
+  if(funding||liq){const score=extrasScore(funding,liq,null);
+   S.extras={...score,funding_oi:funding||{},liquidations:liq||{},spot_blend:S.blend||null};}
+  else if(!S.extras)S.extras=null;
+  S.extrasT=Date.now();
+ }finally{extrasInFlight=false;}render();}
 // Live record: set RECORD_URL after deploying the prophet-record Worker
 // (see worker/prophet-record/README.md). Empty = snapshot fallback only.
 const RECORD_URL=(window.PROPHET_RECORD_URL||'https://prophet-record.marquezmcd1.workers.dev/record');
@@ -1402,6 +1410,9 @@ function renderRecordStrip(){
  set('gateBrier',r.brier!=null?Number(r.brier).toFixed(4)+' (evidence '+(r.evidence_windows??'—')+' windows)':'—');
  set('spRecordStrip',r.right+'R/'+r.wrong+'W · '+r.win_pct+'% · $5 book '+b.wins+'W–'+b.losses+'L '+(b.pnl_usd>=0?'+':'')+'$'+Number(b.pnl_usd).toFixed(2)+' · evidence '+r.evidence_windows);
  set('spGradeN','n='+r.evidence_windows+' graded');
+ const snapEl=$('snapTime');
+ if(snapEl&&snap&&snap.generated_at){const ageMin=Math.max(0,(Date.now()-new Date(snap.generated_at))/60000);
+  snapEl.textContent='Snapshot '+new Date(snap.generated_at).toLocaleString()+' ('+ageMin.toFixed(0)+' min old'+(ageMin>30?', STALE':'')+') · backend ledger is source of truth';}
  set('spBook5Full',b.wins+'W–'+b.losses+'L · '+(b.pnl_usd>=0?'+':'')+'$'+Number(b.pnl_usd).toFixed(2)+' · ROI '+b.roi_on_spent_pct+'% · '+b.pending_trades+' pending');
 }
 async function pollSnapshot(){try{S.snapshot=await jget('snapshot.json');}catch(e){S.snapshot=null;}renderSnapshot();renderRecordStrip();}
@@ -1442,7 +1453,8 @@ function applyTierGate(){
 document.addEventListener('prophet:tier',()=>{applyTierGate();if(isProTier())render();});
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='delayedUpsell'&&window.ProphetTiers)ProphetTiers.showPaywall('liveCall');});
 function render(){
- if(!applyTierGate()){renderRecordStrip();return;}
+ renderRecordStrip(); // 1s: record + freshness age always ticking
+ if(!applyTierGate()){return;}
  const now=Date.now();
  const ages={market:S.mktT?(now-S.mktT)/1000:null,spot:S.spotT?(now-S.spotT)/1000:null,
   flow:S.flowT?(now-S.flowT)/1000:null};
@@ -1479,8 +1491,12 @@ function render(){
  const ctx=btcContextMath(S.spot,S.candles15,S.candles1m,now/1000);
  ctx.live.spot_age_s=ages.spot;ctx.live.spot_stale=ages.spot>90;
  let effSpot=S.spot;
- if(S.blend&&S.blend.blend_price&&Math.abs(S.blend.blend_price-S.spot)/S.spot<0.005)
-  effSpot=S.blend.blend_price;
+ if(S.blend&&S.blend.blend_price&&Math.abs(S.blend.blend_price-S.spot)/S.spot<0.005){
+  // Live-anchor: blend offset carried on the 1s/WS spot print so
+  // estimate + distance-to-target tick every render, never frozen
+  // between blend polls. Blend re-anchors every 10s (pollBlend).
+  const anchored=S.blend.blend_price+((S.spot||0)-(S.blendSpotAt||S.blend.blend_price));
+  effSpot=(S.blendAt&&now-S.blendAt<90000)?anchored:S.blend.blend_price;}
  S.effSpot=effSpot;
  let rhBlock={available:false};
  if(S.robinhood&&S.robinhood.price){
@@ -1832,14 +1848,17 @@ function renderV2(r,market,mins,stale,ctx,flow){
 }
 
 renderSession();
-pollMarket();pollSpot();pollCandles();pollTape();pollExtras();pollSnapshot();pollRecord();
+pollMarket();pollSpot();pollCandles();pollTape();pollBlend();pollExtras();pollSnapshot();pollRecord();
 const visOnly=f=>()=>{if(!document.hidden)f();}; // charts/render pause hidden, resume instant (live-charts.js)
-setInterval(visOnly(pollSpot),3000);setInterval(visOnly(pollTape),15000); // market self-schedules 2.5s + backoff in pollMarket
-setInterval(visOnly(pollCandles),60000);setInterval(visOnly(pollExtras),60000);setInterval(visOnly(pollSnapshot),300000);setInterval(visOnly(pollRecord),15000);
+setInterval(visOnly(pollSpot),3000);setInterval(visOnly(pollTape),5000);setInterval(visOnly(pollBlend),10000); // market self-schedules 2.5s + backoff in pollMarket
+setInterval(visOnly(pollCandles),30000);setInterval(visOnly(pollExtras),60000);setInterval(visOnly(pollSnapshot),60000);setInterval(visOnly(pollRecord),15000);
 setInterval(visOnly(render),1000);
+const __resumeLive=()=>{if(document.hidden)return;render();pollSpot();pollTape();pollBlend();pollRecord();};
+document.addEventListener('visibilitychange',__resumeLive);
+window.addEventListener('pageshow',__resumeLive);window.addEventListener('online',__resumeLive);
 
 // Manual + pull-to-refresh (display/fetch only): immediate market+spot+record.
-window.__prophetRefresh=function(){mktFails=0;pollMarket(true);pollSpot();pollRecord();render();};
+window.__prophetRefresh=function(){mktFails=0;pollMarket(true);pollSpot();pollTape();pollBlend();pollCandles();pollRecord();render();};
 (function(){const el=document.getElementById('ptr');if(!el)return;
  let y0=null,pull=0,refreshing=false;
  const show=px=>{el.style.top=(Math.min(px,84)-56)+'px';el.style.transform='translateX(-50%) rotate('+Math.min(px,120)*2+'deg)';};

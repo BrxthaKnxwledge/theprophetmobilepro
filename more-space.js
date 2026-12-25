@@ -216,5 +216,5 @@
     if (!document.hidden) tick();
   });
   tick(); loadPublicRecord();
-  setInterval(loadPublicRecord, 300000);
+  setInterval(function(){if(!document.hidden)loadPublicRecord();},60000);
 })();

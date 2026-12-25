@@ -173,7 +173,8 @@
     syncStickyRecord();
     wireFxToggle();
     buildCollapsibles();
-    setInterval(function () { tickRing(); syncStickyRecord(); }, 1000);
+    setInterval(function () { if(!document.hidden){tickRing(); syncStickyRecord();} }, 1000);
+    document.addEventListener('visibilitychange',function(){if(!document.hidden){tickRing();syncStickyRecord();}});
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
