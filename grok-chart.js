@@ -38,7 +38,6 @@
     if (spot == null || spot <= 0) return;
     var now = Date.now();
     var last = hist[hist.length - 1];
-    if (last && now - lastPush < 3000 && spot === last.spot) return;
     if (now - lastPush < 1000) return;
     lastPush = now;
     var rsi = num(text('rsi'));
@@ -280,7 +279,10 @@
   function init() {
     if (!$('gcPrice')) return;
     tick();
-    setInterval(tick, 1000);
+    setInterval(function () { if (!document.hidden) tick(); }, 1000);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) tick(); // instant resume, no frozen canvas
+    });
   }
   document.addEventListener('prophet:tier', tick);
   if (document.readyState === 'loading') {

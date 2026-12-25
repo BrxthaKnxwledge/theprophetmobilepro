@@ -227,7 +227,10 @@
     drawCheckpoints(); renderReversal(); renderTelemetry(); renderContrib();
   }
   document.addEventListener('prophet:tier', tick);
-  setInterval(tick, 2000);
+  setInterval(function () { if (!document.hidden) tick(); }, 1000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) tick();
+  });
   setInterval(loadSnap, 300000);
   loadSnap(); tick();
   window.ProphetSpaceUpgrades = {tick: tick, _test: {renderRelease: renderRelease}};

@@ -190,12 +190,12 @@
     if (btn) btn.onclick = shareCard;
     renderStreak(null);
     pollStreak();
-    setInterval(pollStreak, 60000);
+    setInterval(function () { if (!document.hidden) pollStreak(); }, 15000);
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) pollStreak();
     });
     tickEnhance();
-    setInterval(tickEnhance, 1000);
+    setInterval(function () { if (!document.hidden) tickEnhance(); }, 1000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

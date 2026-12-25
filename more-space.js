@@ -211,7 +211,10 @@
 
   document.addEventListener('prophet:tier', tick);
   document.addEventListener('prophet:call', tick);
-  setInterval(tick, 1000);
+  setInterval(function () { if (!document.hidden) tick(); }, 1000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) tick();
+  });
   tick(); loadPublicRecord();
   setInterval(loadPublicRecord, 300000);
 })();

@@ -1586,9 +1586,20 @@ function renderReversal(m){
   (rev.reversal_prob_pct!=null?' · reversal side '+rev.reversal_prob_pct.toFixed(1)+'%':'')+
   ' · persistence '+rev.persistence+' · clusters '+(rev.consensus?rev.consensus.clusters_for:'—');
 }
+/* Live chart tickers (display only): in-progress 15m candle updated
+   from the live spot on a COPY — S.candles15 fed to the frozen model
+   is never mutated, so probabilities/gates/max are untouched. */
+function liveCandles(arr,periodSec){const c=(arr||[]).slice();
+ if(!c.length||!(S.spot>0))return c;
+ const bucket=Math.floor(Date.now()/1000/periodSec)*periodSec,last=c[c.length-1];
+ if(last.ts>=bucket)c[c.length-1]={...last,close:S.spot,
+  high:Math.max(last.high,S.spot),low:Math.min(last.low,S.spot)};
+ else if(bucket-last.ts<=periodSec*2)c.push({ts:bucket,open:last.close,close:S.spot,
+  high:Math.max(last.close,S.spot),low:Math.min(last.close,S.spot),volume:0});
+ return c;}
 function renderChart(ctx){
  $('spot').textContent=fmt$(S.spot);
- const closes=S.candles15.map(c=>c.close);
+ const closes=liveCandles(S.candles15,900).map(c=>c.close);
  if(closes.length>30){const e9=emaSeries(closes,9).pop(),e21=emaSeries(closes,21).pop(),e200=emaSeries(closes,200).pop();
   const gains=[],losses=[];for(let i=1;i<closes.length;i++){const d=closes[i]-closes[i-1];gains.push(Math.max(d,0));losses.push(Math.max(-d,0));}
   const ag=mean(gains.slice(-14)),al=mean(losses.slice(-14));const rsi=al===0?100:100-100/(1+ag/al);
@@ -1808,7 +1819,7 @@ function renderV2(r,market,mins,stale,ctx,flow){
  gb.textContent='GRADED · '+jobs.final_recommendation+' · Grade '+r.signal_strength.grade;
  gb.className='gradedBadge '+(jobs.final_recommendation.startsWith('PAPER')?'paper':'notrade');
  if(askHistTicker!==S.mkt.ticker){askHist.length=0;askHistTicker=S.mkt.ticker;}
- if(Date.now()-lastAskPush>4000&&ask>0){askHist.push({t:Date.now(),ask:ask*100,side});lastAskPush=Date.now();if(askHist.length>240)askHist.shift();}
+ if(Date.now()-lastAskPush>=1000&&ask>0){askHist.push({t:Date.now(),ask:ask*100,side});lastAskPush=Date.now();if(askHist.length>960)askHist.shift();}
  const cv=$('contractChart');if(cv){const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);
   c.strokeStyle='rgba(216,180,254,.25)';c.setLineDash([6,6]);c.beginPath();
   const maxY=jobs.max_entry_cents==null?null:260-(jobs.max_entry_cents/100)*240;
@@ -1822,9 +1833,10 @@ function renderV2(r,market,mins,stale,ctx,flow){
 
 renderSession();
 pollMarket();pollSpot();pollCandles();pollTape();pollExtras();pollSnapshot();pollRecord();
-setInterval(pollSpot,3000);setInterval(pollTape,15000); // market self-schedules 2.5s + backoff in pollMarket
-setInterval(pollCandles,60000);setInterval(pollExtras,60000);setInterval(pollSnapshot,300000);setInterval(pollRecord,15000);
-setInterval(render,1000);
+const visOnly=f=>()=>{if(!document.hidden)f();}; // charts/render pause hidden, resume instant (live-charts.js)
+setInterval(visOnly(pollSpot),3000);setInterval(visOnly(pollTape),15000); // market self-schedules 2.5s + backoff in pollMarket
+setInterval(visOnly(pollCandles),60000);setInterval(visOnly(pollExtras),60000);setInterval(visOnly(pollSnapshot),300000);setInterval(visOnly(pollRecord),15000);
+setInterval(visOnly(render),1000);
 
 // Manual + pull-to-refresh (display/fetch only): immediate market+spot+record.
 window.__prophetRefresh=function(){mktFails=0;pollMarket(true);pollSpot();pollRecord();render();};
@@ -1876,4 +1888,5 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 <script src="ui-upgrades.js"></script>
 <!-- Anti-stale feed layer (feed only). Reversible: remove this line. -->
 <script src="anti-stale.js"></script>
+<script src="live-charts.js"></script>
 </body></html>

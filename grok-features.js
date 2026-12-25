@@ -24,10 +24,10 @@
     if (yes == null || no == null || yes <= 0 || no <= 0) return;
     var key = Math.floor(Date.now() / 900000); // 15-min window
     if (key !== histKey) { hist = []; histKey = key; }
-    if (Date.now() - lastPush < 4000) return;
+    if (Date.now() - lastPush < 1000) return;
     lastPush = Date.now();
     hist.push({ t: Date.now(), yes: yes, no: no });
-    if (hist.length > 240) hist.shift();
+    if (hist.length > 960) hist.shift();
   }
   function drawContract() {
     var cv = $('gfContractChart');
@@ -254,7 +254,10 @@
     wireNav();
     renderSessionBase(); // historical stats, same on both tiers (in-model)
     tick();
-    setInterval(tick, 1000);
+    setInterval(function () { if (!document.hidden) tick(); }, 1000);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) tick();
+    });
     setInterval(renderSessionBase, 60000);
   }
   document.addEventListener('prophet:tier', function () {
