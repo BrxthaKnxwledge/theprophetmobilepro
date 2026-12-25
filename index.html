@@ -90,6 +90,13 @@ body.condensed .heroCall{font-size:clamp(34px,10vw,48px)}body.condensed .card{ma
  <div class="card glass" id="quickCard">
   <div class="sub">QUICK CALL · <span id="autoLive"><span class="liveDot wait"></span>auto · waiting</span> · Prophet 1.4.1 frozen live · <span id="windowLabel">window not loaded yet</span> · <span id="leftLabel">—</span> left · paper only</div>
   <div class="sub" id="lastPrint">Last print: waiting on the next print — no feed has landed yet.</div>
+  <div id="delayedPanel" style="display:none;border:1px solid #4c2a85;border-radius:16px;padding:14px;margin:10px 0;background:rgba(124,58,237,.10)">
+   <div class="sub">DELAYED CALL · FREE TIER · HISTORY, NOT LIVE</div>
+   <div class="big" id="delayedPrev" style="font-size:20px">Previous graded window loading…</div>
+   <div class="small mut">Free shows the previous settled window and the full public record. The live call — probabilities, grade, flip risk, max price — is Prophet Pro.</div>
+   <button class="act" id="delayedUpsell" style="margin-top:10px">🔮 Start 7-day free trial — see the live call</button>
+   <div class="small mut" style="margin-top:6px">Then $25/month, cancel anytime. Have a promo code? Open Pro and tap “Have a promo code?”</div>
+  </div>
   <div class="liveStrip" aria-label="Live window panel">
    <div class="liveCell"><span class="lab">Time left</span><b id="stripLeft">—</b><div class="note" id="stripWindow">window —</div></div>
    <div class="liveCell"><span class="lab">BTC est.</span><b id="stripSpot">—</b><div class="note">BRTI approx</div></div>
@@ -129,8 +136,9 @@ body.condensed .heroCall{font-size:clamp(34px,10vw,48px)}body.condensed .card{ma
   <div class="row"><span>Ask vs max worth paying</span><b id="askmax">—</b></div>
   <div class="row"><span>EV after fees</span><b id="ev">—</b></div>
   <div id="staleAlarm"></div>
-  <div class="row"><span>$5 book (paper, snapshot)</span><b id="topBook5">snapshot loading…</b></div>
-  <div class="row"><span>Lifetime record (snapshot)</span><b id="topRecord">—</b></div>
+  <div class="row"><span>$5 book (paper)</span><b id="topBook5">snapshot loading…</b></div>
+  <div class="row"><span>Lifetime record</span><b id="topRecord">—</b></div>
+  <div class="row"><span>Record freshness</span><b id="recordFresh">snapshot loading…</b></div>
  </div>
  <div class="card glass fullOnly"><h2>Engines</h2><div class="engines">
    <div class="engine"><div class="lab">Prophet 1.4.1</div><div class="val" id="engModel">frozen</div><div class="small mut">probabilities + price gates</div></div>
@@ -1002,12 +1010,72 @@ async function pollExtras(){
   S.extras={...score,funding_oi:funding||{},liquidations:liq||{},spot_blend:blend};}
  else S.extras=null;
  S.extrasT=Date.now();render();}
-async function pollSnapshot(){try{S.snapshot=await jget('snapshot.json');}catch(e){S.snapshot=null;}renderSnapshot();}
+// Live record: set RECORD_URL after deploying the prophet-record Worker
+// (see worker/prophet-record/README.md). Empty = snapshot fallback only.
+const RECORD_URL=(window.PROPHET_RECORD_URL||'https://prophet-record.REPLACE-WITH-ACCOUNT.workers.dev/record');
+async function pollRecord(){
+ try{
+  const r=await fetch(RECORD_URL+'?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw new Error(r.status);
+  const d=await r.json();
+  if(!d||!d.record||d.record.right==null)throw new Error('bad record');
+  S.liveRecord=d;S.liveRecordAt=Date.now();
+ }catch(e){/* keep last good / snapshot fallback, freshness label says so */}
+ renderRecordStrip();
+}
+function renderRecordStrip(){
+ const live=S.liveRecord, snap=S.snapshot;
+ const src=live||snap; if(!src)return;
+ const r=src.record||{}, b=src.five_dollar_book||{}, d=src.disciplined_book||{};
+ const gen=src.generated_at?new Date(src.generated_at):null;
+ const ageS=gen?Math.max(0,(Date.now()-gen)/1000):null;
+ const hhmmss=gen?gen.toLocaleTimeString([],{hour12:false}):'—';
+ const stale=!live||(ageS!=null&&ageS>1800);
+ const set=(id,v)=>{const el=$(id);if(el)el.textContent=v;};
+ set('topRecord',r.right+'R/'+r.wrong+'W ('+r.win_pct+'%) · evidence '+r.evidence_windows);
+ set('topBook5',b.wins+'W–'+b.losses+'L · '+(b.pnl_usd>=0?'+':'')+'$'+Number(b.pnl_usd).toFixed(2)+' · ROI '+b.roi_on_spent_pct+'% · '+b.pending_trades+' pending');
+ set('recordFresh',(live?'live · updated ':'snapshot · updated ')+hhmmss+(stale?' · STALE':''));
+ set('recRecord',r.right+'R/'+r.wrong+'W ('+r.win_pct+'%)');
+ set('recEvidence',r.evidence_windows+' graded windows');
+ set('recBrier',(r.brier??'—')+' / '+(r.ece??'—'));
+ if(r.previous_window)set('recPrev',r.previous_window);
+ set('book5',b.wins+'W–'+b.losses+'L · '+(b.pnl_usd>=0?'+':'')+'$'+Number(b.pnl_usd).toFixed(2)+' · ROI '+b.roi_on_spent_pct+'% · '+b.pending_trades+' pending');
+ if(d.trades)set('bookDisc',d.wins+'W–'+d.losses+'L · '+(d.pnl_usd>=0?'+':'')+'$'+Number(d.pnl_usd).toFixed(2));
+ set('gateBrier',r.brier!=null?Number(r.brier).toFixed(4)+' (evidence '+(r.evidence_windows??'—')+' windows)':'—');
+}
+async function pollSnapshot(){try{S.snapshot=await jget('snapshot.json');}catch(e){S.snapshot=null;}renderSnapshot();renderRecordStrip();}
 
 function calibration(){const r=(S.snapshot||{}).record||{};
  return{shrink:PIN.pinned_effective_s,n_distinct_windows:r.calibration_n_distinct_windows||r.evidence_windows||0,
   brier:r.brier!=null?r.brier:null,ece:r.ece!=null?r.ece:null};}
+// Tier gate (owner 2026-12-25): free = delayed call + public record;
+// Pro/trial/promo = live call. NOTE: client-side gate only — live inputs
+// are public feeds computed on-device, so true enforcement needs the
+// server-gated live feed designed in docs/tiers-and-pricing.md.
+function isProTier(){return !!(window.ProphetTiers&&ProphetTiers.isPro());}
+const LIVE_SELECTORS=['.liveStrip','.winBar','#waitingState','#heroCall','#readSentence','#decision','#edgeTag','#callLine','.probbar','#probUpLab','#probDownLab','#coinflip','.trio','.dual','#pcAsk','#pcFair','#pcMax','#pcEv','#gradedBadge','#grade','#flip','#flow','#askmax','#ev','#staleAlarm','#railDistance','#centUp','#centDown','#target','#estimate','#flipneeds','#rrMax','#rrEv','#oneThing','#quietVal','#why','#reversal','#checkpoints','#signalsList','#contractChart','#disagree','#tape'];
+function applyTierGate(){
+ const pro=isProTier();
+ const dp=$('delayedPanel'); if(dp)dp.style.display=pro?'none':'';
+ LIVE_SELECTORS.forEach(sel=>document.querySelectorAll(sel).forEach(el=>{
+  if(pro){el.style.display='';el.style.filter='';}
+  else{el.style.display='none';
+   // Clear any live values written during a prior Pro session so free
+   // DOM state carries no live probabilities.
+   if(el.id&&el.children.length===0)el.textContent='🔒 Pro';}}));
+ const qc=$('quickCard'); if(qc)qc.classList.toggle('freeTier',!pro);
+ if(!pro){
+  const src=S.liveRecord||S.snapshot, prev=src&&src.record&&src.record.previous_window;
+  const d=$('delayedPrev');
+  if(d)d.textContent=prev?('Previous window: '+prev):'Previous graded window unavailable right now — record below is still public; nothing is guessed.';
+  const wl=$('windowLabel'); if(wl)wl.textContent='delayed (free) — live window is Pro';
+ }
+ return pro;
+}
+document.addEventListener('prophet:tier',()=>{applyTierGate();if(isProTier())render();});
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='delayedUpsell'&&window.ProphetTiers)ProphetTiers.showPaywall('liveCall');});
 function render(){
+ if(!applyTierGate()){renderRecordStrip();return;}
  const now=Date.now();
  const ages={kalshi:S.mktT?(now-S.mktT)/1000:null,spot:S.spotT?(now-S.spotT)/1000:null,
   flow:S.flowT?(now-S.flowT)/1000:null};
@@ -1331,9 +1399,9 @@ function renderV2(r,market,mins,stale,ctx,flow){
 }
 
 renderSession();
-pollMarket();pollSpot();pollCandles();pollTape();pollExtras();pollSnapshot();
+pollMarket();pollSpot();pollCandles();pollTape();pollExtras();pollSnapshot();pollRecord();
 setInterval(pollSpot,3000);setInterval(pollMarket,5000);setInterval(pollTape,15000);
-setInterval(pollCandles,60000);setInterval(pollExtras,60000);setInterval(pollSnapshot,300000);
+setInterval(pollCandles,60000);setInterval(pollExtras,60000);setInterval(pollSnapshot,300000);setInterval(pollRecord,15000);
 setInterval(render,1000);
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 </script><script src="native-bridge.js"></script>
@@ -1342,4 +1410,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 <script src="vendor/supabase.js"></script>
 <script src="auth-config.js"></script>
 <script src="auth.js"></script>
+<!-- Prophet Pro tiers ($25/mo; free tier never paywalled). Reversible: remove these two lines. -->
+<script src="tiers-config.js"></script>
+<script src="tiers.js"></script>
 </body></html>
