@@ -8,10 +8,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Prophet">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <title>The Prophet — Bitcoin 15-Minute Kalshi Analyzer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;800&family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;800&family=Chakra+Petch:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>:root{--bg:#050208;--acc:#7c3aed;--up:#2ee6a8;--down:#ff7d8f;--warn:#f6c453;--txt:#f3efff;--mut:#bdb0dc;--line:rgba(167,139,250,.35);--card:rgba(29,15,61,.72)}
 *{box-sizing:border-box}html,body{overflow-x:hidden;max-width:100%}
 body{margin:0 auto;max-width:980px;color:var(--txt);font-family:Archivo,-apple-system,system-ui,sans-serif;padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));background:radial-gradient(700px 420px at 80% -5%,rgba(124,58,237,.4),transparent 60%),radial-gradient(500px 300px at 10% 30%,rgba(76,29,149,.35),transparent 60%),var(--bg)}
@@ -156,13 +157,23 @@ body{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
 #gfBottomNav button{flex:1;min-width:0;background:transparent;border:none;color:var(--mut);border-radius:999px;padding:8px 10px;font-size:12px;font-weight:800;font-family:inherit;white-space:nowrap;cursor:pointer}
 #gfBottomNav button.on{background:var(--acc);color:#fff;box-shadow:0 0 16px rgba(124,58,237,.7)}
 @media(max-width:380px){#gfBottomNav button{padding:8px 6px;font-size:11px}}
+
+/* Grok text style + crystal ball 2026-12-25 (display-only) */
+h1,.headTitles h1{font-family:'Cormorant Garamond','Playfair Display',Georgia,'Times New Roman',serif;font-weight:600;letter-spacing:.14em;color:#f3e9d2;text-shadow:0 0 22px rgba(124,58,237,.55),0 1px 0 rgba(0,0,0,.6)}
+h2{font-family:'Cormorant Garamond','Playfair Display',Georgia,serif;font-weight:600;font-size:20px;letter-spacing:.07em;color:#efe3cb}
+h3{font-family:'Cormorant Garamond',Georgia,serif;font-size:16px;letter-spacing:.05em;color:#e9dcc0}
+.plainVerdict{font-family:'Cormorant Garamond',Georgia,serif;font-weight:700;letter-spacing:.02em;font-size:clamp(27px,7vw,38px)}
+.tagline{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:17px;letter-spacing:.04em;color:#e9dcc0;margin:2px 0 4px}
+.headMark{width:56px;height:56px;flex:none}
+.headMark img{width:56px;height:56px;object-fit:cover;border-radius:16px;display:block;box-shadow:0 0 18px rgba(124,58,237,.55)}
+footer.sub{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:15px;color:#e9dcc0}
 </style></head><body data-mode="quick">
 <header>
-<div class="headRow"><div class="headMark">🔮</div>
+<div class="headRow"><div class="headMark"><img src="ball.png" alt="The Prophet crystal ball"></div>
 <div class="headTitles"><h1>THE PROPHET</h1>
 <div class="sub" style="letter-spacing:2px">BITCOIN 15-MINUTE KALSHI ANALYZER</div></div>
 <div id="authSlot"></div></div>
-<div class="sub">✦ Earning the name, one graded call at a time. ✦</div>
+<div class="tagline">Earning the name — one graded call at a time.</div>
 <div class="paperBanner">⚠ PAPER MODE — paper only · no orders · no real-money trading · no guaranteed calls</div>
 <div class="density" role="tablist" aria-label="Density">
  <button id="viewQuick" class="on">⚡ Quick Call</button><button id="viewMore">▦ More</button><button id="viewFull">☰ Full</button>
@@ -410,7 +421,7 @@ body{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
  <button type="button" data-gfnav="chart">📈 Chart</button>
  <button type="button" data-gfnav="more">▦ More</button>
 </nav>
-<footer class="sub" style="text-align:center;margin-top:18px">✦ Earning the name, one graded call at a time. ✦<br>Paper only · v1.4.1 frozen</footer>
+<footer class="sub" style="text-align:center;margin-top:18px">Earning the name — one graded call at a time.<br>Paper only · v1.4.1 frozen</footer>
 
 <script>
 // The Prophet v1.4.1 frozen model — faithful JS port of kalshi_signal_bot.py
