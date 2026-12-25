@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-25T15:40:38.344661+00:00",
+ "generated_at": "2026-12-25T16:13:46.708813+00:00",
  "source": "backend Prophet ledger-derived files (read-only snapshot; backend is source of truth)",
  "model": {
   "version": "1.4.1",
@@ -9,23 +9,22 @@
   "calibration_candidate": "checkpoint_calibration REJECTED at 150 windows; closed, no rescue/modify/promote"
  },
  "record": {
-  "right": 313,
-  "wrong": 204,
+  "right": 314,
+  "wrong": 205,
   "win_pct": 60.5,
-  "evidence_windows": 517,
-  "brier": 0.2329,
-  "ece": 0.0342,
+  "evidence_windows": 519,
+  "brier": 0.2328,
+  "ece": 0.032,
   "mean_confidence_pct": 57.3,
-  "calibration_n_distinct_windows": 520,
-  "previous_window": "10:15-10:30 AM UP 60.8% -> UP (right)"
+  "previous_window": "10:45-11:00 AM DOWN 56.6% -> UP (wrong)"
  },
  "five_dollar_book": {
-  "settled_trades": 517,
-  "wins": 313,
-  "losses": 204,
+  "settled_trades": 519,
+  "wins": 314,
+  "losses": 205,
   "win_rate_pct": 60.5,
-  "pnl_usd": 57.16,
-  "roi_on_spent_pct": 2.4,
+  "pnl_usd": 55.53,
+  "roi_on_spent_pct": 2.3,
   "pending_trades": 1
  },
  "disciplined_book": {

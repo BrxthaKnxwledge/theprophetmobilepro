@@ -2,305 +2,290 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#07040f">
+<meta name="theme-color" content="#050208">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Prophet">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>The Prophet — BTC 15-Minute Analyzer</title>
-<style>
-:root{--bg:#07040f;--card:#150a2e;--card2:#1d0f3d;--txt:#f6f1ff;--mut:#b8a8d9;--acc:#a855f7;--acc2:#d8b4fe;--cyan:#22d3ee;--coral:#fb7185;--good:#4ade80;--bad:#fb7185;--warn:#fbbf24;--line:rgba(196,160,255,.28)}
+<title>The Prophet — Bitcoin 15-Minute Kalshi Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;800&family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>:root{--bg:#050208;--acc:#7c3aed;--up:#2ee6a8;--down:#ff7d8f;--warn:#f6c453;--txt:#f3efff;--mut:#bdb0dc;--line:rgba(167,139,250,.35);--card:rgba(29,15,61,.72)}
 *{box-sizing:border-box}html,body{overflow-x:hidden;max-width:100%}
-body{margin:0 auto;color:var(--txt);font-family:-apple-system,system-ui,sans-serif;padding:14px 14px 118px;max-width:760px;min-height:100vh;background:radial-gradient(800px 460px at 85% -10%,rgba(124,58,237,.34),transparent 60%),linear-gradient(180deg,#0d0620,#07040f 55%,#090514)}
-header{text-align:left;margin-bottom:6px}
-h1{font-family:Georgia,'Times New Roman',serif;font-size:34px;font-weight:600;margin:2px 0 4px;letter-spacing:.3px}
-h2{font-size:15px;margin:0 0 8px;color:var(--acc2)}h3{font-size:13px;margin:10px 0 4px;color:var(--acc2)}
-.sub{color:var(--mut);font-size:12px;line-height:1.5}
-.livePill{display:inline-block;border:1px solid rgba(74,222,128,.6);color:var(--good);border-radius:999px;padding:2px 10px;font-size:11px;font-weight:800;letter-spacing:1.2px;vertical-align:middle;margin-left:8px}
-.card,.glass{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:22px;padding:16px;margin:12px 0;box-shadow:0 16px 40px rgba(0,0,0,.45)}
-.decision{font-size:15px;font-weight:800;letter-spacing:1.2px;display:inline-block;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.3)}
-.paper{color:var(--good);border-color:rgba(74,222,128,.55)}.notrade{color:var(--warn);border-color:rgba(251,191,36,.55)}
-.heroCall{font-size:clamp(42px,12vw,64px);font-weight:850;line-height:1.02;margin:10px 0 4px;letter-spacing:-.5px}
-.heroCall .dirUp{color:var(--cyan)}.heroCall .dirDown{color:var(--coral)}
-.read{font-size:16px;line-height:1.5;color:#eadfff;margin:6px 0 10px}
-.big{font-size:30px;font-weight:800}.row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:14px}.row b{text-align:right;min-width:0;overflow-wrap:anywhere}
-.mut{color:var(--mut)}.small{font-size:12px;line-height:1.55}
-.tag{display:inline-block;border:1px solid var(--line);color:var(--acc2);border-radius:999px;padding:1px 8px;font-size:11px;margin:2px;background:rgba(0,0,0,.22)}
-.warnbox{border:1px solid rgba(251,191,36,.5);color:#fde68a;border-radius:14px;padding:10px;font-size:13px;margin:8px 0;background:rgba(251,191,36,.07)}
-.badbox{border:1px solid rgba(251,113,133,.55);color:#fecdd3;border-radius:14px;padding:10px;font-size:13px;margin:8px 0;background:rgba(251,113,133,.08)}
-.good{color:var(--cyan)}.bad{color:var(--coral)}.warn{color:var(--warn)}
-.bar{height:10px;background:rgba(0,0,0,.35);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#7c3aed,#d8b4fe)}
-.probbar{display:flex;height:14px;border-radius:999px;overflow:hidden;border:1px solid var(--line);margin:10px 0 4px;background:rgba(0,0,0,.3)}
-.probbar i{display:block;height:100%;transition:width .6s}.probbar .up{background:linear-gradient(90deg,#0891b2,#22d3ee)}.probbar .dn{background:linear-gradient(90deg,#e11d48,#fb7185)}
-.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
-.mini,.dualCard,.engine,.cent{background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:16px;padding:10px;min-width:0}
-.mini .lab,.dualCard .lab,.engine .lab{font-size:10px;letter-spacing:1.1px;color:var(--mut);text-transform:uppercase}
-.mini .val{font-size:18px;font-weight:800;margin-top:3px;overflow-wrap:anywhere}.mini .note,.dualCard .note{font-size:11px;color:var(--mut);line-height:1.35;margin-top:2px}
-.rail{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center}
-.ringWrap{position:relative;width:96px;height:96px}.ringWrap svg{transform:rotate(-90deg)}.ringTxt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800}.ringTxt small{color:var(--mut)}
-.cents{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cent b{font-size:20px}
-.engines{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.engine .val{font-weight:800;margin-top:3px;font-size:14px}
-.toggle{display:flex;background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:999px;padding:3px;margin:12px 0 4px}
-.toggle button{flex:1;border:0;background:transparent;color:var(--mut);padding:9px;border-radius:999px;font-size:13px;font-weight:700}
-.toggle button.on{background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff}
-.liveDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 10px var(--good);margin-right:5px;animation:pulse 1.6s infinite}.liveDot.stale{background:var(--warn);box-shadow:0 0 10px var(--warn)}.liveDot.wait{background:var(--mut);box-shadow:none;animation:none}@keyframes pulse{50%{opacity:.35}}
-.dual{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.dualCard.lead{border-color:rgba(216,180,254,.8)}.dualCard .val{font-size:22px;font-weight:850;margin:2px 0}
-.priceRow,.liveStrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
-.priceCell,.liveCell{border:1px solid var(--line);border-radius:12px;padding:7px 3px;text-align:center;background:rgba(0,0,0,.28);min-width:0}
-.priceCell .lab,.liveCell .lab{font-size:9px;letter-spacing:1px;color:var(--mut);text-transform:uppercase}
-.priceCell b,.liveCell b{display:block;font-size:14px;margin-top:2px;overflow-wrap:anywhere}
-.liveCell .note{font-size:10px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gradedBadge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.8px;border-radius:999px;padding:3px 9px;border:1px solid var(--line)}
-.gradedBadge.paper{color:var(--good);border-color:rgba(74,222,128,.6)}.gradedBadge.notrade{color:var(--warn);border-color:rgba(251,191,36,.6)}
-.waitbox{background:rgba(168,85,247,.12);border:1px dashed rgba(192,132,252,.55);border-radius:14px;padding:10px;margin:10px 0}
-nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:736px;margin:0 auto;background:rgba(18,8,40,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:22px;display:flex;z-index:10;box-shadow:0 18px 44px rgba(0,0,0,.55)}
-nav button{flex:1;background:none;border:0;color:var(--mut);padding:13px 2px;font-size:12.5px}nav button.on{color:#fff;font-weight:800}
-section{display:none}section.on{display:block}
-button.act{background:rgba(0,0,0,.3);color:var(--txt);border:1px solid var(--acc);border-radius:10px;padding:8px 12px;margin:4px 4px 4px 0}
-canvas{width:100%;max-width:100%;height:180px;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px}.spark{height:56px}.contract{height:130px}
-.grey{opacity:.45}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:4px 2px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}
-.check{font-size:13px;line-height:1.65}.quiet{font-size:26px;font-weight:850}
-.winBar{height:8px;background:rgba(0,0,0,.35);border-radius:999px;overflow:hidden;border:1px solid var(--line);margin:4px 0 2px}
-.winBar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#22d3ee,#a855f7);transition:width 1s linear}
-.callRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
-.wlBadge{font-size:10px;font-weight:850;letter-spacing:.8px;border-radius:999px;padding:2px 8px;border:1px solid var(--line);white-space:nowrap}
-.wlBadge.win{color:var(--good);border-color:rgba(74,222,128,.6)}.wlBadge.loss{color:var(--bad);border-color:rgba(251,113,133,.6)}.wlBadge.pend{color:var(--warn);border-color:rgba(251,191,36,.6)}
-body.condensed .fullOnly{display:none!important}
-@media(max-width:420px){.priceRow,.liveStrip{grid-template-columns:repeat(2,minmax(0,1fr))}.trio{grid-template-columns:1fr}.rail{grid-template-columns:88px minmax(0,1fr)}}
-@media(min-width:700px){.cols{display:grid;grid-template-columns:1.55fr 1fr;gap:10px;align-items:start}}
-</style></head><body>
+body{margin:0 auto;max-width:980px;color:var(--txt);font-family:Archivo,-apple-system,system-ui,sans-serif;padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));background:radial-gradient(700px 420px at 80% -5%,rgba(124,58,237,.4),transparent 60%),radial-gradient(500px 300px at 10% 30%,rgba(76,29,149,.35),transparent 60%),var(--bg)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(1px 1px at 12% 22%,#fff8,transparent),radial-gradient(1px 1px at 68% 12%,#fff6,transparent),radial-gradient(1.5px 1.5px at 84% 38%,#fff7,transparent),radial-gradient(1px 1px at 34% 64%,#fff5,transparent),radial-gradient(1px 1px at 52% 84%,#fff6,transparent),radial-gradient(1px 1px at 92% 72%,#fff5,transparent)}
+h1{font-family:'Chakra Petch',Archivo,sans-serif;letter-spacing:3px;font-size:clamp(30px,8vw,46px);margin:4px 0;color:#e9d5ff;text-shadow:0 0 24px rgba(124,58,237,.9),0 0 4px rgba(216,180,254,.8)}
+h2{font-family:'Chakra Petch',sans-serif;letter-spacing:1.5px;font-size:16px;color:#d8b4fe;margin:0 0 8px}h3{font-size:13px;color:#d8b4fe;margin:10px 0 4px}
+.sub{color:var(--mut);font-size:12px;line-height:1.5}.mut{color:var(--mut)}.small{font-size:12.5px;line-height:1.6}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.paperBanner{background:rgba(246,196,83,.14);border:1px solid var(--warn);color:#fde68a;border-radius:12px;padding:9px 12px;font-weight:800;letter-spacing:1px;font-size:12px;margin:10px 0}
+.density{display:flex;gap:8px;margin:12px 0}.density button{flex:1;padding:11px 4px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--mut);font-weight:800;font-size:13px}
+.density button.on{background:var(--acc);color:#fff;box-shadow:0 0 18px rgba(124,58,237,.7)}
+.card{background:linear-gradient(160deg,rgba(45,20,90,.75),var(--card));border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 0 24px rgba(124,58,237,.22),0 16px 40px rgba(0,0,0,.5);backdrop-filter:blur(8px)}
+body[data-mode="quick"] .d-more,body[data-mode="quick"] .d-full,body[data-mode="more"] .d-full{display:none!important}
+.livePill{display:inline-block;border:1px solid rgba(46,230,168,.6);color:var(--up);border-radius:999px;padding:2px 10px;font-size:11px;font-weight:800;letter-spacing:1.2px}
+.liveDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 10px var(--up);margin-right:5px;animation:pulse 1.6s infinite}.liveDot.stale{background:var(--warn);box-shadow:0 0 10px var(--warn)}.liveDot.wait{background:var(--mut);box-shadow:none;animation:none}@keyframes pulse{50%{opacity:.35}}
+.spDecision{font-family:'Chakra Petch',sans-serif;font-size:clamp(38px,11vw,64px);font-weight:800;letter-spacing:2px;line-height:1.05}
+.spDecision.paper{color:var(--up);text-shadow:0 0 26px rgba(46,230,168,.55)}.spDecision.notrade{color:var(--warn);text-shadow:0 0 26px rgba(246,196,83,.45)}
+.decision{font-weight:800;letter-spacing:1px}.paper{color:var(--up)}.notrade{color:var(--warn)}
+.heroCall{font-size:22px;font-weight:800}.dirUp{color:var(--up)}.dirDown{color:var(--down)}
+.big{font-size:26px;font-weight:800}.row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:14px}.row b{text-align:right;overflow-wrap:anywhere}
+.tag{display:inline-block;border:1px solid var(--line);color:#d8b4fe;border-radius:999px;padding:1px 8px;font-size:11px;margin:2px}
+.pill{display:inline-block;border-radius:999px;padding:4px 12px;font-weight:800;font-size:12px;letter-spacing:1px}
+.goodPill{background:rgba(46,230,168,.16);border:1px solid var(--up);color:var(--up)}.warnPill{background:rgba(246,196,83,.14);border:1px solid var(--warn);color:var(--warn)}
+.ball{width:128px;height:128px;margin:12px auto;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,rgba(216,180,254,.85),rgba(124,58,237,.75) 42%,rgba(20,5,45,.95) 78%);box-shadow:0 0 44px rgba(124,58,237,.85),inset 0 0 30px rgba(0,0,0,.6);font-family:'Chakra Petch',sans-serif}
+.ball .arr{font-size:34px;line-height:1}.ball .pct{font-size:24px;font-weight:800}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.tile{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;min-width:0}
+.tile .lab{font-size:10px;letter-spacing:1.2px;color:var(--mut)}.tile .val{font-size:26px;font-weight:800}
+.probbar{display:flex;height:14px;border-radius:999px;overflow:hidden;border:1px solid var(--line);margin:10px 0 4px}.probbar i{display:block;height:100%}.probbar .up{background:var(--up)}.probbar .dn{background:var(--down)}
+.priceBar{position:relative;height:22px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:rgba(0,0,0,.4);margin:8px 0 4px}
+#spGreenZone{position:absolute;left:0;top:0;bottom:0;background:rgba(46,230,168,.4);width:0%}
+#spHatch{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(246,196,83,.35) 0 6px,transparent 6px 12px)}
+.mark{position:absolute;top:0;bottom:0;width:3px;background:#fff}#spAskMark{background:var(--warn)}
+.gauge{position:relative;height:14px;background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:6px 0}
+.gauge i{display:block;height:100%;width:0%}.gauge .tick{position:absolute;top:0;bottom:0;width:2px;background:#fff}
+#spConfBar{background:linear-gradient(90deg,var(--acc),#d8b4fe)}#spFlipBar{background:linear-gradient(90deg,var(--warn),var(--down))}
+.bsbar{display:flex;height:16px;border-radius:999px;overflow:hidden;border:1px solid var(--line)}#spBuyBar{background:var(--up)}#spSellBar{background:var(--down)}
+.bar{height:10px;background:rgba(0,0,0,.4);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#d8b4fe)}
+.warnbox{border:1px solid rgba(246,196,83,.55);color:#fde68a;border-radius:14px;padding:10px;font-size:13px;margin:8px 0;background:rgba(246,196,83,.07)}
+.badbox{border:1px solid rgba(255,125,143,.6);color:#fecdd3;border-radius:14px;padding:10px;font-size:13px;margin:8px 0;background:rgba(255,125,143,.08)}
+.waitbox{background:rgba(124,58,237,.12);border:1px dashed rgba(167,139,250,.6);border-radius:14px;padding:10px;margin:10px 0}
+.good{color:var(--up)}.bad{color:var(--down)}.warn{color:var(--warn)}
+canvas{width:100%;max-width:100%;height:180px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:14px}.spark{height:56px}.contract{height:130px}
+button.act{background:rgba(0,0,0,.3);color:var(--txt);border:1px solid var(--acc);border-radius:10px;padding:9px 13px;margin:4px 4px 4px 0;font-weight:700}
+.stickyNav{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:8px 0;background:rgba(5,2,8,.88);backdrop-filter:blur(12px)}
+.stickyNav a{color:var(--mut);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:11px;font-weight:800;letter-spacing:1px;white-space:nowrap}
+.check{white-space:pre-line;font-size:13px;line-height:1.65}.grey{opacity:.45}
+.winBar{height:8px;background:rgba(0,0,0,.4);border-radius:999px;overflow:hidden;border:1px solid var(--line)}.winBar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--up),var(--acc))}
+.callRow{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.wlBadge{font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;border:1px solid var(--line)}.wlBadge.win{color:var(--up)}.wlBadge.loss{color:var(--down)}.wlBadge.pend{color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:4px 2px;border-bottom:1px solid var(--line);text-align:left}
+@media(min-width:760px){.cols{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;align-items:start}.tiles4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}}
+</style></head><body data-mode="quick">
 <header>
-<h1>🔮 The Prophet<span class="livePill">● LIVE</span></h1>
-<div class="sub">Earning the name, one graded call at a time · Paper only · Right side. Right price. Or no trade.</div>
-<div class="sub" id="freshness">Loading feeds…</div>
-<div class="toggle" role="tablist" aria-label="View density">
- <button id="viewCondensed" class="on">Condensed</button><button id="viewFull">Full</button>
+<div style="font-size:40px">🔮</div>
+<h1>THE PROPHET</h1>
+<div class="sub" style="letter-spacing:2px">BITCOIN 15-MINUTE KALSHI ANALYZER</div>
+<div class="sub">✦ Earning the name, one graded call at a time. ✦</div>
+<div class="paperBanner">⚠ PAPER MODE — paper only · no orders · no real-money trading · no guaranteed calls</div>
+<div class="density" role="tablist" aria-label="Density">
+ <button id="viewQuick" class="on">⚡ Quick Call</button><button id="viewMore">▦ More</button><button id="viewFull">☰ Full</button>
 </div>
-<div class="sub">Condensed = one-screen call. Full = every panel. Same frozen v1.4.1 numbers either way.</div>
+<div class="sub" id="freshness">Loading feeds…</div>
 </header>
 
-<section id="tab-quick" class="on">
- <div class="cols"><div>
- <div class="card glass" id="quickCard">
-  <div class="sub">QUICK CALL · <span id="autoLive"><span class="liveDot wait"></span>auto · waiting</span> · Prophet 1.4.1 frozen live · <span id="windowLabel">window not loaded yet</span> · <span id="leftLabel">—</span> left · paper only</div>
-  <div class="sub" id="lastPrint">Last print: waiting on the next print — no feed has landed yet.</div>
-  <div id="delayedPanel" style="display:none;border:1px solid #4c2a85;border-radius:16px;padding:14px;margin:10px 0;background:rgba(124,58,237,.10)">
-   <div class="sub">DELAYED CALL · FREE TIER · HISTORY, NOT LIVE</div>
-   <div class="big" id="delayedPrev" style="font-size:20px">Previous graded window loading…</div>
-   <div class="small mut">Free shows the previous settled window and the full public record. The live call — probabilities, grade, flip risk, max price — is Prophet Pro.</div>
-   <button class="act" id="delayedUpsell" style="margin-top:10px">🔮 Start 7-day free trial — see the live call</button>
-   <div class="small mut" style="margin-top:6px">Then $25/month, cancel anytime. Have a promo code? Open Pro and tap “Have a promo code?”</div>
+<!-- QUICK CALL -->
+<div class="card" id="quickCard">
+ <div class="sub"><span class="livePill" id="autoLive"><span class="liveDot wait"></span>auto · waiting</span>
+  <span id="windowLabel">window not loaded yet</span> · closes in <b id="leftLabel">—</b></div>
+ <div class="sub" id="lastPrint">Last print: waiting on the next print.</div>
+ <div id="delayedPanel" style="display:none;border:1px solid #4c2a85;border-radius:16px;padding:14px;margin:10px 0;background:rgba(124,58,237,.10)">
+  <div class="sub">DELAYED CALL · FREE TIER · HISTORY, NOT LIVE</div>
+  <div class="big" id="delayedPrev" style="font-size:20px">Previous graded window loading…</div>
+  <div class="small mut">Free shows the previous settled window and the full public record. The live call — probabilities, grade, flip risk, max price — is Prophet Pro.</div>
+  <button class="act" id="delayedUpsell">🔮 Start 7-day free trial — see the live call</button>
+  <div class="small mut">Then $25/month, cancel anytime. Have a promo code? Open Pro and tap “Have a promo code?”</div>
+ </div>
+ <div class="liveOnly">
+  <div class="waitbox small" id="waitingState"><b>Waiting on the next print.</b> No call until Kalshi + spot land — dashes mean “not in yet,” never a guess.</div>
+  <div class="spDecision notrade" id="spDecision">WAITING</div>
+  <div class="big" id="spDir">—</div>
+  <div class="small" id="spReason">Waiting for the print.</div>
+  <div class="sub"><span id="spGrade">Grade —</span> · <span id="spGradeN">n=— graded</span></div>
+  <div class="ball"><div class="arr" id="spBallArrow">?</div><div class="pct" id="spBallPct">—</div></div>
+  <div class="badbox" id="spReversalAlert" style="display:none"></div>
+  <div class="tiles">
+   <div class="tile"><div class="lab">UP</div><div class="val good" id="probUpLab">UP —</div></div>
+   <div class="tile"><div class="lab">DOWN</div><div class="val bad" id="probDownLab">DOWN —</div></div>
   </div>
-  <div class="liveStrip" aria-label="Live window panel">
-   <div class="liveCell"><span class="lab">Time left</span><b id="stripLeft">—</b><div class="note" id="stripWindow">window —</div></div>
-   <div class="liveCell"><span class="lab">BTC est.</span><b id="stripSpot">—</b><div class="note">BRTI approx</div></div>
-   <div class="liveCell"><span class="lab">Target</span><b id="stripTarget">—</b><div class="note">floor_strike</div></div>
-   <div class="liveCell"><span class="lab">Distance</span><b id="stripDist">—</b><div class="note" id="stripDistNote">vs target</div></div>
-  </div>
-  <div class="winBar" aria-label="Window progress"><i id="windowProgress"></i></div>
-  <div class="row small mut"><span id="progressElapsed">window progress —</span><span id="progressLeft">— remaining</span></div>
-  <div class="waitbox small" id="waitingState"><b>Waiting on the next print.</b> Kalshi window + spot have not loaded yet, so there is no call to show. Dashes below mean “not in yet,” never a guess. This updates automatically when the feeds land.</div>
-  <div class="heroCall" id="heroCall">Waiting on the next print.</div>
-  <div class="read" id="readSentence">Waiting for Kalshi + spot before reading this window.</div>
-  <div><span class="decision" id="decision">WAITING</span> <span class="tag" id="edgeTag">price discipline on</span></div>
-  <div class="big" id="callLine" style="margin-top:8px">—</div>
   <div class="probbar"><i class="up" id="probUpBar" style="width:50%"></i><i class="dn" id="probDownBar" style="width:50%"></i></div>
-  <div class="row small"><span class="good" id="probUpLab">UP —</span><span class="bad" id="probDownLab">DOWN —</span></div>
-  <div id="coinflip" class="warn"></div>
-  <div class="trio">
-   <div class="mini"><div class="lab">Signaled</div><div class="val" id="cardSignaled">—</div><div class="note">minute-1 original, while open</div></div>
-   <div class="mini"><div class="lab">Now</div><div class="val" id="cardNow">—</div><div class="note" id="cardNowNote">live frozen-model read</div></div>
-   <div class="mini"><div class="lab">Decision</div><div class="val" id="cardDecision">—</div><div class="note" id="cardDecisionNote">right price or no trade</div></div>
-  </div>
-  <div class="dual" aria-label="Dual market cards">
-   <div class="dualCard" id="dualUp"><div class="lab">Market A · UP / Yes</div><div class="val good" id="dualUpProb">—</div><div class="note" id="dualUpNote">ask — · fair —</div></div>
-   <div class="dualCard" id="dualDown"><div class="lab">Market B · DOWN / No</div><div class="val bad" id="dualDownProb">—</div><div class="note" id="dualDownNote">ask — · fair —</div></div>
-  </div>
-  <div class="sub">PRICE COMPARISON · leading side · display-only, zero model weight</div>
-  <div class="priceRow">
-   <div class="priceCell"><span class="lab">Ask</span><b id="pcAsk">—</b></div>
-   <div class="priceCell"><span class="lab">Fair</span><b id="pcFair">—</b></div>
-   <div class="priceCell"><span class="lab">Max</span><b id="pcMax">—</b></div>
-   <div class="priceCell"><span class="lab">EV</span><b id="pcEv">—</b></div>
-  </div>
-  <div class="small"><span class="gradedBadge notrade" id="gradedBadge">GRADED · WAITING</span> <span class="mut">The badge is the graded decision: PAPER TRADE only when every gate passes, otherwise NO TRADE.</span></div>
+  <div id="coinflip" class="warn small"></div>
+  <div class="row"><span id="spCost">Costs — · worth paying —</span><span class="pill warnPill" id="spPricePill">—</span></div>
+  <div class="priceBar"><div id="spGreenZone"></div><div id="spHatch"></div><div class="mark" id="spMaxMark"></div><div class="mark" id="spAskMark"></div></div>
+  <div class="sub mono" id="spBarLab">MAX — · ASK — · need ≥5¢ edge after fees</div>
+  <div class="small mut" id="spTapeLine">Tape: —</div>
+  <h3>Confidence <span class="mut" id="spConfVal">—</span></h3>
+  <div class="gauge"><i id="spConfBar"></i><div class="tick" style="left:65%"></div></div>
+  <h3>Flip risk <span class="mut" id="spFlipVal">—</span></h3>
+  <div class="gauge"><i id="spFlipBar"></i><div class="tick" style="left:35%"></div></div>
+  <div class="row"><span>Model P(UP)</span><b id="spModelP">—</b></div>
+  <div class="row"><span>Kalshi-implied P(UP)</span><b id="spImpliedP">—</b></div>
+  <div class="row"><span>Prophet-blended P(UP)</span><b id="spBlendedP">—</b></div>
+  <div class="small mut" id="spTouch">Touch odds: —</div>
+  <div class="small mut" id="spAgreement">Agreement —</div>
+  <h3>Buyers vs sellers</h3>
+  <div class="bsbar"><i id="spBuyBar" style="width:50%"></i><i id="spSellBar" style="width:50%"></i></div>
+  <div class="row small"><span class="good" id="spBuyLab">Buyers —</span><span class="bad" id="spSellLab">Sellers —</span></div>
+  <div class="row"><span>Spot vs target</span><b id="estimate">—</b></div>
+  <div class="row"><span>Yes / No odds</span><b><span class="good" id="centUp">—</span> / <span class="bad" id="centDown">—</span></b></div>
+  <div class="small mut">Estimate is a BRTI approximation, never grading. Settlement = official Kalshi/CF Benchmarks.</div>
+ </div>
+ <div class="row"><span>Record</span><b id="spRecordStrip">snapshot loading…</b></div>
+ <div class="row"><span>$5 book (paper)</span><b id="topBook5">snapshot loading…</b></div>
+ <div class="row"><span>Lifetime record</span><b id="topRecord">—</b></div>
+ <div class="row"><span>Record freshness</span><b id="recordFresh">snapshot loading…</b></div>
+ <button class="act" data-goto="full">Why? Show the checks, charts &amp; ledger → Full</button>
+</div>
+
+<!-- MORE -->
+<div class="d-more">
+ <div class="card"><h2>⚠ Warnings &amp; freshness</h2><div id="staleAlarm"></div>
+  <div class="small" id="feedStatus">Feeds: —</div>
+  <div class="small mut">Stale &gt;10s greys the call. Silence is not safety; a missing feed is not a signal.</div></div>
+ <div class="card liveOnly"><h2>Decision</h2>
+  <div class="big" id="spDecision2">—</div>
+  <div class="heroCall" id="heroCall">Waiting on the next print.</div>
+  <div class="small" id="readSentence">—</div>
+  <div><span class="decision" id="decision">WAITING</span> <span class="tag" id="edgeTag">price discipline on</span></div>
+  <div class="big" id="callLine" style="font-size:18px">—</div>
   <div class="row"><span>Grade (evidence quality)</span><b id="grade">—</b></div>
-  <div class="row"><span>Flip risk (minority prob)</span><b id="flip">—</b></div>
-  <div class="row"><span>Buyers vs sellers <span class="tag">flow adj capped ±2.5pts</span></span><b id="flow">—</b></div>
-  <div class="row"><span>Ask vs max worth paying</span><b id="askmax">—</b></div>
+  <div class="row"><span>Flip risk</span><b id="flip">—</b></div>
+  <div class="row"><span>Buyers vs sellers</span><b id="flow">—</b></div>
+  <div class="row"><span>Ask vs max</span><b id="askmax">—</b></div>
   <div class="row"><span>EV after fees</span><b id="ev">—</b></div>
-  <div id="staleAlarm"></div>
-  <div class="row"><span>$5 book (paper)</span><b id="topBook5">snapshot loading…</b></div>
-  <div class="row"><span>Lifetime record</span><b id="topRecord">—</b></div>
-  <div class="row"><span>Record freshness</span><b id="recordFresh">snapshot loading…</b></div>
+  <div class="warnbox"><b>One Thing to Watch:</b> <span id="oneThing">—</span></div>
  </div>
- <div class="card glass fullOnly"><h2>Engines</h2><div class="engines">
-   <div class="engine"><div class="lab">Prophet 1.4.1</div><div class="val" id="engModel">frozen</div><div class="small mut">probabilities + price gates</div></div>
-   <div class="engine"><div class="lab">Reversal Advisory</div><div class="val" id="engReversal">—</div><div class="small mut">advisory only, original kept</div></div>
-   <div class="engine"><div class="lab">Live Tape</div><div class="val" id="engTape">display</div><div class="small mut">buyers/sellers, zero weight</div></div>
-   <div class="engine"><div class="lab">Prophet 2.0</div><div class="val">recorder only</div><div class="small mut">status tab · no probabilities</div></div>
- </div></div>
- <div class="card glass fullOnly"><h2>Signals this window</h2><div id="signalsList" class="small">Minute 1 / 3 / 5 / 7 signals appear only while the app is open. Missed = missed, no backfill.</div></div>
- <div class="card glass fullOnly"><h2>Contract price action <span class="tag">leading ask ¢ · while open</span></h2>
+ <div class="card liveOnly"><h2>Live Ticker · spot vs target</h2>
   <canvas id="contractChart" class="contract" width="700" height="260"></canvas>
-  <div class="small mut" id="contractNote">Actual Kalshi leading-side ask sampled while open — not model probability dressed as price.</div></div>
- </div><div>
- <div class="card glass"><div class="rail">
-   <div class="ringWrap"><svg width="96" height="96"><circle cx="48" cy="48" r="42" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="9"/><circle id="ringArc" cx="48" cy="48" r="42" fill="none" stroke="#a855f7" stroke-width="9" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="0"/></svg>
-   <div class="ringTxt"><span id="ringTime">—</span><small>left</small></div></div>
-   <div><div class="sub">DISTANCE TO TARGET</div><div class="big" id="railDistance">—</div>
-   <div class="small mut" id="railTarget">target —</div></div>
+  <div class="small mut" id="contractNote">Leading-side ask sampled while open — actual Kalshi price, not model probability.</div>
+  <div class="row"><span>BTC est. (BRTI approx)</span><b id="stripSpot">—</b></div>
+  <div class="row"><span>Target (floor_strike)</span><b id="stripTarget">—</b></div>
+  <div class="row"><span>Distance</span><b id="stripDist">—</b></div>
+  <div class="sub"><span id="stripDistNote">vs target</span> · <span id="stripWindow">window —</span> · <span id="stripLeft">—</span> left</div>
+  <div class="winBar"><i id="windowProgress"></i></div>
+  <div class="row small mut"><span id="progressElapsed">window progress —</span><span id="progressLeft">— remaining</span></div>
  </div>
- <div class="cents" style="margin-top:10px">
-   <div class="cent"><div class="sub">UP (Yes ask)</div><b class="good" id="centUp">—</b></div>
-   <div class="cent"><div class="sub">DOWN (No ask)</div><b class="bad" id="centDown">—</b></div>
+ <div class="card liveOnly"><h2>Live Tape · buyers &amp; sellers <span class="tag">display-only · zero weight</span></h2>
+  <div id="tape" class="small">—</div>
+  <div class="small mut">Multi-venue aggregate (Coinbase/Kraken/Bitstamp/Gemini/Binance US). Not aggr.trade.</div></div>
+ <div class="card liveOnly"><h2>Risk &amp; Market</h2>
+  <div class="tiles">
+   <div class="tile"><div class="lab">MAX WORTH PAYING</div><div class="val" id="rrMax" style="font-size:18px">—</div></div>
+   <div class="tile"><div class="lab">EV AT ASK</div><div class="val" id="rrEv" style="font-size:18px">—</div></div>
+   <div class="tile"><div class="lab">TARGET</div><div class="val" id="target" style="font-size:18px">—</div></div>
+   <div class="tile"><div class="lab">FLIP NEEDS</div><div class="val" id="flipneeds" style="font-size:14px">—</div></div>
+  </div>
+  <div class="row"><span>Distance to target</span><b id="railDistance">—</b></div>
+  <div class="small mut" id="railTarget">target —</div>
+  <div class="sub">Ring: <span id="ringTime">—</span> left</div>
+  <svg width="0" height="0" style="position:absolute"><circle id="ringArc" r="42" stroke-dasharray="264"/></svg>
+  <h3>Checkpoint chips</h3><div id="signalsList" class="small">Minute 1 / 3 / 5 / 7 while open. Missed = missed.</div>
+  <div class="row"><span>Ask-gap clock</span><b id="askgap">—</b></div>
+  <div class="small mut">Ask gap widens by checkpoint (~16.2¢ min 1 → ~61.9¢ min 11). Research context, zero weight.</div>
  </div>
- <div class="row"><span>Target to beat (floor_strike)</span><b id="target">—</b></div>
- <div class="row"><span>Estimate vs target (BRTI approx)</span><b id="estimate">—</b></div>
- <div class="row"><span>Flip-needs</span><b id="flipneeds">—</b></div>
- </div>
- <div class="card glass fullOnly"><h2>Quiet zone · coin-flip chance</h2>
-   <div class="quiet" id="quietVal">—</div><div class="small mut" id="quietNote">Near 50% means the window is close to a coin flip — no prophecy, no forcing a trade.</div></div>
- <div class="card glass fullOnly"><h2>Warning signs</h2>
-   <h3 id="whyTitle">Why</h3><div id="why" class="check"></div></div>
- <div class="card glass"><h2>Risk / reward</h2>
-   <div class="row"><span>Max worth paying</span><b id="rrMax">—</b></div>
-   <div class="row"><span>EV at ask, after fees</span><b id="rrEv">—</b></div>
-   <div class="warnbox"><b>One Thing to Watch:</b> <span id="oneThing">—</span></div>
-   <div class="small mut">Ask above max = do not pay. Max is never lowered to manufacture a trade.</div></div>
- </div></div>
- <div class="card glass fullOnly">
-  <h2>Settlement-average tracker <span class="tag">display-only · BRTI approximation · never grading</span></h2>
-  <div class="small mut">Settlement = average BRTI in final 60 seconds; target = average in 60s before open; tie = UP. This tracks our spot estimate's running average in the final minute.</div>
-  <div class="row"><span>Final-60s running avg (est.)</span><b id="settleAvg">not in final minute</b></div>
-  <div class="row"><span>Samples this final minute</span><b id="settleN">0</b></div>
- </div>
- <div class="card glass fullOnly">
-  <h2>Ask-gap clock <span class="tag">research context · zero model weight</span></h2>
-  <div class="row"><span>Current ask gap |Yes−No|</span><b id="askgap">—</b></div>
-  <div class="small mut">Historical ask gap widens by checkpoint: ~16.2¢ at minute 1 → ~61.9¢ at minute 11. Earlier usually = cheaper entry; waiting costs. Research note, not a signal.</div>
- </div>
- <div class="card glass fullOnly">
-  <h2>Reversal Advisory <span class="tag">advisory only · never rewrites original</span></h2>
-  <div class="row"><span>State</span><b id="reversal">—</b></div>
-  <div class="small mut" id="reversalNote">Weak / developing / confirmed / suppressed. Persistence + independent clusters required. Silence is not safety. Client-side from readings while this app is open; backend advisory is authoritative.</div>
- </div>
- <div class="card glass fullOnly">
-  <h2>Checkpoint timeline <span class="tag">while open · missed = missed</span></h2>
-  <canvas id="spark" class="spark" width="700" height="112"></canvas>
-  <div id="checkpoints" class="small">Minute 1 / 3 / 5 / 7 probabilities recorded only while the app is open. No backfill.</div>
- </div>
-</section>
-
-<section id="tab-record">
- <div class="card glass"><h2>Prophecies Fulfilled — lifetime record</h2>
+ <div class="card liveOnly"><h2>Reasoning · top clusters</h2><div id="spReasoning" class="small">—</div>
+  <h3 id="whyTitle">Why</h3><div id="why" class="check"></div></div>
+ <div class="card"><h2>✦ Prophecies Fulfilled</h2>
   <div class="sub" id="snapTime">Snapshot loading…</div>
-  <div class="row"><span>Direction record</span><b id="recRecord">—</b></div>
-  <div class="row"><span>Evidence windows</span><b id="recEvidence">—</b></div>
-  <div class="row"><span>Brier / ECE</span><b id="recBrier">—</b></div>
+  <div class="tiles">
+   <div class="tile"><div class="lab">RECORD</div><div class="val" id="recRecord" style="font-size:20px">—</div></div>
+   <div class="tile"><div class="lab">EVIDENCE</div><div class="val" id="recEvidence" style="font-size:16px">—</div></div>
+   <div class="tile"><div class="lab">BRIER / ECE</div><div class="val" id="recBrier" style="font-size:16px">—</div></div>
+   <div class="tile"><div class="lab">$5 BOOK</div><div class="val" id="book5" style="font-size:14px">—</div></div>
+  </div>
   <div class="row"><span>Previous settled window</span><b id="recPrev">—</b></div>
-  <div class="small mut">Accuracy and purchase profitability are separate scoreboards. Checkpoints in one window are not independent samples. Beating 50/50 is not enough — the model must beat the market-implied price on identical windows.</div>
+  <button class="act" data-goto="full">Show full detail →</button>
  </div>
- <div class="card glass"><h2>Books (paper)</h2>
-  <div class="row"><span>$5 every call, hold to settlement</span><b id="book5">—</b></div>
-  <div class="row"><span>Disciplined book</span><b id="bookDisc">—</b></div>
-  <h3>Shadow looser books <span class="tag">prospective paper research</span></h3>
-  <div id="shadow" class="small">—</div>
-  <div class="small mut">In-sample pre-start backtest is not evidence and is never shown as such. No gate change without separate approval.</div>
- </div>
- <div class="card glass"><h2>Shadow gate <span class="tag">display-only · zero model weight</span></h2>
-  <div class="row"><span>Frozen v1.4.1 Brier — the bar</span><b id="gateBrier">snapshot not loaded yet</b></div>
-  <div class="row"><span>Shadow looser · ev_positive (prospective)</span><b id="gateEv">snapshot not loaded yet</b></div>
-  <div class="row"><span>Checkpoint-calibration candidate</span><b id="gateCal">REJECTED at 150 windows · closed</b></div>
-  <div class="small" id="gateLine">A shadow has to beat the frozen Brier on identical windows before it can move the call — none has.</div>
-  <div class="small mut">Shadow books test price discipline on paper; they do not move probabilities, gates, or the call. Beating the bar would only open a discussion — promotion still needs the evidence gate and owner approval. No shadow is promoted, and the rejected calibration candidate stays closed: no rescue, modify, or promote.</div>
- </div>
- <div class="card glass"><h2>Recent calls <span class="tag">this device · while open</span></h2>
-  <div id="recentCalls" class="small">No windows opened on this device yet — calls appear here while the app is open. Missed = missed, no backfill.</div>
-  <div class="small mut" id="recentCallsNote">WIN/LOSS here is your manual grading on this device, not official settlement. Backend ledger is source of truth.</div>
- </div>
- <div class="card glass"><h2>Session scoreboard <span class="tag">this device · manual grading</span></h2>
-  <div id="sessionScore" class="small">No session windows yet.</div>
-  <div class="small mut">Opened windows only, graded manually by you. Limitation: not official settlement grading; backend ledger is source of truth.</div>
-  <button class="act" id="exportCsv">Export session CSV</button>
-  <button class="act" id="clearSession">Clear session</button>
-  <div id="sessionLog" class="small"></div>
- </div>
-</section>
+</div>
 
-<section id="tab-p2">
- <div class="card glass"><h2>Prophet 2.0 — shadow challenger</h2>
-  <div class="badbox"><b>No probabilities — recorder only.</b> Phase 1 is Data Recorder only. No predictive functionality, paper trading, or phase progression is authorized.</div>
-  <div class="sub" id="p2SnapTime">Snapshot loading…</div>
-  <h3>Soak progress</h3>
-  <div class="row"><span>Recorded hours (verified interim)</span><b id="p2Hours">—</b></div>
-  <div class="bar"><i id="p2HoursBar" style="width:0%"></i></div>
-  <div class="row"><span>Windows (settlement sequence)</span><b id="p2Windows">—</b></div>
-  <div class="bar"><i id="p2WindowsBar" style="width:0%"></i></div>
-  <div class="row"><span>Heartbeat</span><b id="p2Heartbeat">—</b></div>
-  <div class="row"><span>Storage vs 60 GB cap</span><b id="p2Storage">—</b></div>
-  <div class="row"><span>MISSED sequence</span><b id="p2Missed">—</b></div>
-  <div class="small mut" id="p2CapNote"></div>
-  <h3>Gate status</h3>
-  <div class="small" id="p2Gates">Original soak REJECTED 2026-12-25 (acceptance not met). Confirmatory soak live since 2026-12-25 03:42 ET, same bar: ≥72 recorded hours AND ≥250 windows, all 12 acceptance tests, complete full-population restore/replay drill, owner sign-off. Read-only check Mon 2026-12-28 09:00 ET — no freeze/evaluation/acceptance without owner go, no automatic progression.</div>
-  <h3>What 2.0 will be</h3>
-  <div class="small">Prophet 1 keeps its record. Prophet 2 earns its crown. Quick Call hero, engine ranked: fewer late surprises → calibration → viable PAPER TRADE opportunities without relaxing discipline. NO TRADE can be the correct answer.</div>
- </div>
-</section>
+<!-- FULL -->
+<div class="d-full">
+ <nav class="stickyNav"><a href="#sec-live">1 LIVE</a><a href="#sec-market">2 MARKET</a><a href="#sec-record">3 RECORD</a><a href="#sec-health">4 HEALTH</a><a href="#sec-rebuild">5 REBUILD</a></nav>
 
-<section id="tab-chart">
- <div class="card glass"><h2>Chart <span class="tag">display-only · zero model weight</span></h2>
+ <h2 id="sec-live" style="margin-top:14px">1 · LIVE — prediction &amp; checkpoints</h2>
+ <div class="cols">
+  <div class="card liveOnly"><h2>Final Recommendation</h2><div class="small" id="spFinalRec">—</div>
+   <div class="row"><span>Signaled (minute-1)</span><b id="cardSignaled">—</b></div>
+   <div class="row"><span>Now</span><b id="cardNow">—</b></div><div class="small mut" id="cardNowNote"></div>
+   <div class="row"><span>Decision</span><b id="cardDecision">—</b></div><div class="small mut" id="cardDecisionNote"></div>
+   <div class="tiles"><div class="tile"><div class="lab">UP / YES</div><div class="val good" id="dualUpProb" style="font-size:18px">—</div><div class="small mut" id="dualUpNote"></div></div>
+   <div class="tile"><div class="lab">DOWN / NO</div><div class="val bad" id="dualDownProb" style="font-size:18px">—</div><div class="small mut" id="dualDownNote"></div></div></div>
+   <span id="dualUp" style="display:none"></span><span id="dualDown" style="display:none"></span>
+   <div class="row"><span>Ask / Fair / Max / EV</span><b><span id="pcAsk">—</span> / <span id="pcFair">—</span> / <span id="pcMax">—</span> / <span id="pcEv">—</span></b></div>
+   <span class="pill warnPill" id="gradedBadge">GRADED · WAITING</span>
+  </div>
+  <div class="card"><h2>$5 Every Trade (paper)</h2><div class="small" id="spBook5Full">—</div>
+   <div class="row"><span>Disciplined book</span><b id="bookDisc">—</b></div>
+   <div class="small mut">Accuracy and purchase profitability are separate scoreboards. Checkpoints are not independent samples.</div></div>
+ </div>
+ <div class="card liveOnly"><h2>Signal / Confidence · Uncertainty</h2>
+  <div class="small" id="spUncertainty">—</div>
+  <div class="quiet big" id="quietVal">—</div><div class="small mut" id="quietNote"></div>
+  <h3>Three jobs</h3><div class="check" id="spJobsA">A · Predict —</div><div class="check" id="spJobsB">B · Calculate value —</div><div class="check" id="spJobsC">C · Protect bankroll —</div>
+  <h3>Checks PASS / FAIL</h3><div class="check mono" id="spChecks">—</div>
+ </div>
+ <div class="card liveOnly"><h2>Timeline · checkpoints</h2>
+  <canvas id="spark" class="spark" width="700" height="112"></canvas>
+  <div id="checkpoints" class="small">Minute 1 / 3 / 5 / 7 while open. No backfill.</div>
+  <h3>Early Warnings · Reversal Advisory</h3>
+  <div class="row"><span>State</span><b id="reversal">—</b></div>
+  <div class="small mut" id="reversalNote">Advisory only, never rewrites original. Persistence + independent clusters required. Silence is not safety.</div>
+  <div class="row"><span>Settlement final-60s avg (est.)</span><b id="settleAvg">not in final minute</b></div>
+  <div class="row"><span>Samples</span><b id="settleN">0</b></div>
+ </div>
+
+ <h2 id="sec-market" style="margin-top:14px">2 · MARKET</h2>
+ <div class="card liveOnly"><h2>Live Tickers · Telemetry</h2><div class="small" id="spTelemetry">—</div>
+  <h3>Momentum</h3><div class="small" id="spMomentum">—</div></div>
+ <div class="card"><h2>Charts &amp; Levels <span class="tag">display-only · zero weight</span></h2>
   <canvas id="chart" width="700" height="360"></canvas>
   <div class="row"><span>BTC spot (Coinbase)</span><b id="spot">—</b></div>
   <div class="row"><span>EMA 9 / 21 / 200 (15m)</span><b id="emas">—</b></div>
   <div class="row"><span>RSI 14 (15m)</span><b id="rsi">—</b></div>
   <div class="small" id="chartRead">—</div>
-  <div class="small mut">Tangled/flat EMAs + mid RSI = chop = coin flip. EMA and MACD are the same witness (r=0.979), not independent evidence. Chart reading never feeds the frozen model.</div>
- </div>
- <div class="card glass"><h2>Live Tape · Buyers &amp; Sellers <span class="tag">display-only · zero model weight</span></h2>
-  <div id="tape" class="small">—</div>
-  <div class="small mut">Muse's own multi-venue aggregate (Coinbase/Kraken/Bitstamp/Gemini/Binance US). Not aggr.trade.</div>
- </div>
-</section>
+  <div class="small mut">EMA and MACD are the same witness (r=0.979), not independent evidence.</div></div>
+ <div class="card liveOnly"><h2>Disagreement · indicator contributions</h2><div id="disagree" class="small">—</div>
+  <div class="small mut">Rows are not independent evidence.</div>
+  <h3>Session</h3><div class="small" id="spSessionLine">—</div></div>
 
-<section id="tab-more">
- <div class="card glass"><h2>More — evidence &amp; honesty</h2>
-  <div class="small">
-   <p><b>Model:</b> Prophet v1.4.1 frozen. Calibration pin effective_s 1.0194, hash e44ed4b3…606ef. Checkpoint-calibration candidate was <b>REJECTED at 150 windows</b> and closed — this app does not sharpen probabilities.</p>
-   <p><b>Grade</b> = evidence quality (A–D), not confidence. <b>Flip risk</b> = minority probability. A ~50% lean is a coin flip, not a prophecy. NO TRADE does not mean no directional prediction. Ask above max = do not pay; max is never lowered to manufacture trades.</p>
-   <p><b>Settlement:</b> target = floor_strike (average BRTI, 60s before open); settlement = average BRTI final 60s; tie = UP. Estimates here are BRTI approximations, never grading.</p>
-   <p><b>Macro calendar</b> is risk/context only, never directional, zero model weight. No verified release window is shown unless source-verified.</p>
-   <p><b>Sources by label:</b> 1.4.1 frozen live (this device's port; identical-input parity vs 2,654 journaled replay captures: max probability diff 0.000004pp; live inputs use same venues/formulas, venue dropout renormalizes like engine) · 2.0 recorder status (snapshot) · display-only zero weight (chart/tape/ask-gap/settlement tracker).</p>
-   <p id="feedStatus">Feeds: —</p>
-   <p class="mut">Paper only. No orders, no real-money trading, no guaranteed calls. Backend ledger is the source of truth; snapshot timestamp is shown on Record. Session log is this-device only with manual grading.</p>
-  </div>
- </div>
- <div class="card glass"><h2>Learn — terms &amp; chart reading</h2>
-  <div class="small">
-   <p><b>Flip risk</b> = minority probability. 40% flip risk means the leader still loses 4 times in 10.</p>
-   <p><b>EV after fees</b> = expected value per contract at the ask, minus Kalshi taker fee 0.07·P·(1−P). Negative EV = bad price even if direction is right.</p>
-   <p><b>Max worth paying</b> = fair probability − fee − safety margin. Ask above max = NO TRADE, always.</p>
-   <p><b>Grade A–D</b> = evidence quality behind the model, not confidence in this call.</p>
-   <p><b>RSI 14</b>: &gt;75 overbought (mean-reversion risk), &lt;25 oversold (bounce risk), 55–70 bullish momentum, 30–45 bearish.</p>
-   <p><b>EMA stack</b> 9&gt;21&gt;50 = bullish trend; tangled EMAs = chop = coin flip. EMA and MACD are the same witness, not two confirmations.</p>
-   <p><b>VWAP</b>: price above = buyers in control of the session so far; below = sellers.</p>
-   <p class="mut">Full lessons live in your Muse Library Spaces: <b>Learn The Prophet Terms</b>, <b>Prophet Trading Course</b> (10 modules, paper-only), <b>Chart Reading Cheat Sheet</b>. Display-only, zero model weight.</p>
-  </div>
- </div>
- <div class="card glass"><h2>Disagreement panel</h2><div id="disagree" class="small">—</div>
-  <div class="small mut">Rows are not independent evidence — price-path rows are transforms of the same path. Agreement is a weighted display summary.</div>
- </div>
-</section>
+ <h2 id="sec-record" style="margin-top:14px">3 · RECORD</h2>
+ <div class="card"><h2>Paper books · calibration · setups</h2>
+  <h3>Shadow looser books <span class="tag">prospective paper research</span></h3><div id="shadow" class="small">—</div>
+  <div class="row"><span>Frozen Brier — the bar</span><b id="gateBrier">—</b></div>
+  <div class="row"><span>Shadow ev_positive</span><b id="gateEv">—</b></div>
+  <div class="row"><span>Checkpoint-calibration</span><b id="gateCal">REJECTED at 150 · closed</b></div>
+  <div class="small" id="gateLine"></div>
+  <div class="small mut">Evidence/ledger: backend hash-chained ledger governs; snapshot/feed labeled with freshness. In-sample backtest is not evidence.</div></div>
+ <div class="card"><h2>Journal · this device</h2>
+  <div id="recentCalls" class="small">No windows opened on this device yet.</div>
+  <div class="small mut" id="recentCallsNote"></div>
+  <div id="sessionScore" class="small"></div>
+  <button class="act" id="exportCsv">Export session CSV</button><button class="act" id="clearSession">Clear session</button>
+  <div id="sessionLog" class="small"></div></div>
+ <div class="card"><h2>Learning</h2><div class="small">
+  <p><b>Flip risk</b> = minority probability. <b>EV after fees</b> uses Kalshi taker fee 0.07·P·(1−P). <b>Max worth paying</b> = fair − fee − margin; ask above max = NO TRADE. <b>Grade A–D</b> = evidence quality, not confidence.</p>
+  <p><b>RSI</b> &gt;75 overbought, &lt;25 oversold. <b>EMA stack</b> 9&gt;21&gt;50 bullish; tangled = chop. <b>VWAP</b> above = buyers in control.</p>
+  <p class="mut">Muse Library Spaces: Learn The Prophet Terms · Prophet Trading Course · Chart Reading Cheat Sheet. Display-only, zero weight.</p></div></div>
 
-<nav>
- <button data-tab="quick" class="on">Call</button>
- <button data-tab="record">Record</button>
- <button data-tab="p2">2.0</button>
- <button data-tab="chart">Chart</button>
- <button data-tab="more">More</button>
-</nav>
+ <h2 id="sec-health" style="margin-top:14px">4 · HEALTH</h2>
+ <div class="card"><h2>Model Health · Display Shadow · Efficiency</h2><div class="small">
+  <p><b>Model:</b> v1.4.1 frozen. Calibration pin effective_s 1.0194, hash e44ed4b3…606ef. Checkpoint-calibration <b>REJECTED at 150 windows</b>, closed — no sharpening.</p>
+  <p><b>Engines:</b> <span id="engModel">frozen</span> · Reversal <span id="engReversal">—</span> · Tape <span id="engTape">display</span></p>
+  <p>Display shadow / tape / chart / ask-gap are zero model weight. Efficiency: condensed first, full on demand, ~1s refresh while visible.</p>
+  <p><b>Settlement:</b> target floor_strike; tie = UP; estimates are BRTI approximations, never grading. Macro calendar is context only, zero weight.</p>
+  <p><b>Sources:</b> 1.4.1 frozen live (identical-input parity vs 2,654 replay captures: max diff 0.000004pp) · 2.0 recorder status · display-only zero weight.</p></div></div>
+ <div class="card"><h2>Prophet 2.0 — shadow challenger</h2>
+  <div class="badbox"><b>No probabilities — recorder only.</b> Phase 1 Data Recorder only; no phase progression authorized.</div>
+  <div class="sub" id="p2SnapTime">Snapshot loading…</div>
+  <div class="row"><span>Recorded hours</span><b id="p2Hours">—</b></div><div class="bar"><i id="p2HoursBar" style="width:0%"></i></div>
+  <div class="row"><span>Windows</span><b id="p2Windows">—</b></div><div class="bar"><i id="p2WindowsBar" style="width:0%"></i></div>
+  <div class="row"><span>Heartbeat</span><b id="p2Heartbeat">—</b></div>
+  <div class="row"><span>Storage vs 60 GB</span><b id="p2Storage">—</b></div>
+  <div class="row"><span>MISSED</span><b id="p2Missed">—</b></div>
+  <div class="small mut" id="p2CapNote"></div>
+  <div class="small" id="p2Gates">Original soak REJECTED 2026-12-25. Confirmatory soak live since 2026-12-25 03:42 ET, same bar ≥72h + ≥250 windows, 12 tests, drill, owner sign-off. Check Mon 2026-12-28 09:00 ET.</div>
+  <div class="small">Prophet 1 keeps its record. Prophet 2 earns its crown.</div></div>
+
+ <h2 id="sec-rebuild" style="margin-top:14px">5 · REBUILD</h2>
+ <div class="card"><h2>Approval gates · research tracks · method</h2><div class="small">
+  <p><b>Observation frozen:</b> no new indicators, probability tweaks, or calibration changes during observation. Any candidate: one at a time vs unchanged baseline, identical periods, better calibration without losing accuracy, positive after fees, owner approval, rollback preserved.</p>
+  <p><b>Research tracks</b> (parked/shadow only): shadow looser books, Prophet 2.0 recorder, display-only tape/chart. Backtest lab results are in-sample unless prospective — never shown as evidence.</p>
+  <p><b>Master spec / method:</b> predict direction, calculate value, protect bankroll are separate jobs. Right side. Right price. Or no trade. Beating 50/50 is not enough — beat the market-implied price on identical windows.</p>
+  <p class="mut">Paper only. Backend ledger is source of truth.</p></div></div>
+</div>
+<footer class="sub" style="text-align:center;margin-top:18px">✦ Earning the name, one graded call at a time. ✦<br>Paper only · v1.4.1 frozen</footer>
 
 <script>
 // The Prophet v1.4.1 frozen model — faithful JS port of kalshi_signal_bot.py
@@ -1038,6 +1023,9 @@ function renderRecordStrip(){
  set('book5',b.wins+'W–'+b.losses+'L · '+(b.pnl_usd>=0?'+':'')+'$'+Number(b.pnl_usd).toFixed(2)+' · ROI '+b.roi_on_spent_pct+'% · '+b.pending_trades+' pending');
  if(d.trades)set('bookDisc',d.wins+'W–'+d.losses+'L · '+(d.pnl_usd>=0?'+':'')+'$'+Number(d.pnl_usd).toFixed(2));
  set('gateBrier',r.brier!=null?Number(r.brier).toFixed(4)+' (evidence '+(r.evidence_windows??'—')+' windows)':'—');
+ set('spRecordStrip',r.right+'R/'+r.wrong+'W · '+r.win_pct+'% · $5 book '+b.wins+'W–'+b.losses+'L '+(b.pnl_usd>=0?'+':'')+'$'+Number(b.pnl_usd).toFixed(2)+' · evidence '+r.evidence_windows);
+ set('spGradeN','n='+r.evidence_windows+' graded');
+ set('spBook5Full',b.wins+'W–'+b.losses+'L · '+(b.pnl_usd>=0?'+':'')+'$'+Number(b.pnl_usd).toFixed(2)+' · ROI '+b.roi_on_spent_pct+'% · '+b.pending_trades+' pending');
 }
 async function pollSnapshot(){try{S.snapshot=await jget('snapshot.json');}catch(e){S.snapshot=null;}renderSnapshot();renderRecordStrip();}
 
@@ -1049,7 +1037,7 @@ function calibration(){const r=(S.snapshot||{}).record||{};
 // are public feeds computed on-device, so true enforcement needs the
 // server-gated live feed designed in docs/tiers-and-pricing.md.
 function isProTier(){return !!(window.ProphetTiers&&ProphetTiers.isPro());}
-const LIVE_SELECTORS=['.liveStrip','.winBar','#waitingState','#heroCall','#readSentence','#decision','#edgeTag','#callLine','.probbar','#probUpLab','#probDownLab','#coinflip','.trio','.dual','#pcAsk','#pcFair','#pcMax','#pcEv','#gradedBadge','#grade','#flip','#flow','#askmax','#ev','#staleAlarm','#railDistance','#centUp','#centDown','#target','#estimate','#flipneeds','#rrMax','#rrEv','#oneThing','#quietVal','#why','#reversal','#checkpoints','#signalsList','#contractChart','#disagree','#tape'];
+const LIVE_SELECTORS=['.liveOnly','.liveStrip','.winBar','#waitingState','#heroCall','#readSentence','#decision','#edgeTag','#callLine','.probbar','#probUpLab','#probDownLab','#coinflip','.trio','.dual','#pcAsk','#pcFair','#pcMax','#pcEv','#gradedBadge','#grade','#flip','#flow','#askmax','#ev','#staleAlarm','#railDistance','#centUp','#centDown','#target','#estimate','#flipneeds','#rrMax','#rrEv','#oneThing','#quietVal','#why','#reversal','#checkpoints','#signalsList','#contractChart','#disagree','#tape'];
 function applyTierGate(){
  const pro=isProTier();
  const dp=$('delayedPanel'); if(dp)dp.style.display=pro?'none':'';
@@ -1306,11 +1294,67 @@ $('clearSession').onclick=()=>{S.session=[];localStorage.removeItem('prophetSess
 
 // --- v2 glass UI layer (display only; frozen model above untouched) ---
 const askHist=[];let askHistTicker=null,lastAskPush=0;
-function setView(v){document.body.classList.toggle('condensed',v!=='full');
- $('viewCondensed').classList.toggle('on',v!=='full');$('viewFull').classList.toggle('on',v==='full');
- try{localStorage.setItem('prophetView',v);}catch(e){}}
-$('viewCondensed').onclick=()=>setView('condensed');$('viewFull').onclick=()=>setView('full');
-setView((()=>{try{return localStorage.getItem('prophetView')||'condensed';}catch(e){return 'condensed';}})());
+function setView(v){if(!['quick','more','full'].includes(v))v='quick';
+ document.body.dataset.mode=v;
+ $('viewQuick').classList.toggle('on',v==='quick');
+ $('viewMore').classList.toggle('on',v==='more');
+ $('viewFull').classList.toggle('on',v==='full');
+ try{localStorage.setItem('prophetDensity',v);}catch(e){}}
+$('viewQuick').onclick=()=>setView('quick');$('viewMore').onclick=()=>setView('more');$('viewFull').onclick=()=>setView('full');
+document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{setView(b.dataset.goto);window.scrollTo(0,0);});
+setView((()=>{try{return localStorage.getItem('prophetDensity')||'quick';}catch(e){return 'quick';}})());
+function renderSpace(r,market,mins,stale,ctx,flow){
+ const p=r.prediction,jobs=r.three_jobs,side=p.direction;
+ const ask=side==='UP'?market.yes_ask:market.no_ask, askC=ask*100, maxC=jobs.max_entry_cents;
+ const set=(id,v)=>{const e=$(id);if(e)e.textContent=v;};
+ const dist=(S.effSpot||S.spot)-market.target;
+ set('spDecision',jobs.final_recommendation);
+ $('spDecision').className='spDecision '+(jobs.final_recommendation.startsWith('PAPER')?'paper':'notrade');
+ set('spDir',side+' · flip risk '+r.flip.flip_risk_pct.toFixed(1)+'%');
+ set('spReason',jobs.final_recommendation==='NO TRADE'
+   ?'Direction is '+side+' '+p.confidence_pct.toFixed(1)+'%, but price/gates fail — right side, wrong price is still no trade.'
+   :'All gates pass at this price — paper only, nothing is placed.');
+ set('spGrade','Grade '+r.signal_strength.grade+' · '+r.signal_strength.label+' · n='+r.signal_strength.evidence_n+' graded');
+ set('spBallArrow',p.confidence_pct<52?'?':side==='UP'?'▲':'▼');
+ set('spBallPct',p.confidence_pct.toFixed(1)+'%');
+ const rev=S.lastReversal;
+ $('spReversalAlert').style.display=(rev&&rev.strength==='confirmed')?'':'none';
+ if(rev&&rev.strength==='confirmed')set('spReversalAlert','⚠ REVERSAL ADVISORY CONFIRMED against original '+rev.original_call+' — original not rewritten.');
+ set('spCost','Costs '+askC.toFixed(1)+'¢ · worth paying '+(maxC==null?'—':maxC.toFixed(1)+'¢'));
+ const pp=$('spPricePill');pp.textContent=(maxC!=null&&askC<=maxC)?'GOOD PRICE':'TOO EXPENSIVE';
+ pp.className='pill '+((maxC!=null&&askC<=maxC)?'goodPill':'warnPill');
+ if(maxC!=null){$('spGreenZone').style.width=Math.max(0,Math.min(100,maxC))+'%';
+  $('spHatch').style.left=Math.max(0,Math.min(100,maxC))+'%';$('spHatch').style.width=Math.max(0,100-Math.min(100,maxC))+'%';
+  $('spMaxMark').style.left='calc('+Math.max(0,Math.min(100,maxC))+'% - 1px)';}
+ $('spAskMark').style.left='calc('+Math.max(0,Math.min(100,askC))+'% - 1px)';
+ set('spBarLab','MAX '+(maxC==null?'—':maxC.toFixed(1)+'¢')+' · ASK '+askC.toFixed(1)+'¢ · need ≥5¢ edge after fees');
+ set('spTapeLine','Tape: '+flow.label+' · score '+(flow.score>=0?'+':'')+Number(flow.score).toFixed(2)+' · display-only context');
+ $('spConfBar').style.width=p.confidence_pct+'%';set('spConfVal',p.confidence_pct.toFixed(1)+'% (gate ≥65%)');
+ $('spFlipBar').style.width=r.flip.flip_risk_pct+'%';set('spFlipVal',r.flip.flip_risk_pct.toFixed(1)+'% (gate ≤35%)');
+ const implied=market.yes_ask&&market.no_ask?(market.yes_ask/(market.yes_ask+market.no_ask)*100):null;
+ set('spModelP',p.up_pct.toFixed(1)+'%');
+ set('spImpliedP',implied==null?'—':implied.toFixed(1)+'%');
+ set('spBlendedP',p.up_pct.toFixed(1)+'% (frozen blend)');
+ set('spTouch','Touch odds: distance '+fmt$(Math.abs(dist))+' in '+mins.toFixed(1)+' min · flip needs '+fmt$(Math.abs(dist))+' '+(dist>=0?'down':'up'));
+ set('spAgreement','Agreement '+r.disagreement.agreement_score.toFixed(2)+' · rows are not independent evidence');
+ const buyPct=clamp(50+Number(flow.score||0)*25,2,98);
+ $('spBuyBar').style.width=buyPct+'%';$('spSellBar').style.width=(100-buyPct)+'%';
+ set('spBuyLab','Buyers '+buyPct.toFixed(0)+'%');set('spSellLab','Sellers '+(100-buyPct).toFixed(0)+'%');
+ // More / Full mirrors
+ set('spDecision2',jobs.final_recommendation+' · '+side+' '+p.confidence_pct.toFixed(1)+'% · grade '+r.signal_strength.grade);
+ set('spChecks',jobs.checks.map(c=>(c.passed?'PASS ':'FAIL ')+c.check+' — '+c.value).join('\n'));
+ const top=r.disagreement.indicators.slice(0,3);
+ $('spReasoning').innerHTML=top.map(i=>(i.relation==='supporting'?'▲':i.relation==='contradicting'?'▼':'•')+' <b>'+i.name+'</b> '+i.signal+' — <span class="mut">'+i.value+'</span>').join('<br>');
+ set('spFinalRec',jobs.final_recommendation+' — '+side+' '+p.confidence_pct.toFixed(1)+'% · ask '+askC.toFixed(1)+'¢ vs max '+(maxC==null?'—':maxC.toFixed(1)+'¢'));
+ set('spUncertainty','Flip risk '+r.flip.flip_risk_pct.toFixed(1)+'% ('+r.flip.flip_risk_label+') · regime '+ctx.live.regime.label+' · tempering '+ctx.live.regime.tempering);
+ set('spJobsA','A · Predict direction: '+side+' '+p.confidence_pct.toFixed(1)+'% (UP '+p.up_pct.toFixed(1)+' / DOWN '+p.down_pct.toFixed(1)+')');
+ set('spJobsB','B · Calculate value: EV '+(jobs.ev_at_ask_cents==null?'—':jobs.ev_at_ask_cents.toFixed(1)+'¢')+' at ask '+askC.toFixed(1)+'¢, max '+(maxC==null?'—':maxC.toFixed(1)+'¢'));
+ set('spJobsC','C · Protect bankroll: '+jobs.final_recommendation+' — max never lowered to force a trade; paper only.');
+ set('spTelemetry','Spot '+fmt$(S.effSpot||S.spot)+' · target '+fmt$(market.target)+' · distance '+(dist>=0?'+':'−')+fmt$(Math.abs(dist))+' · Yes '+(market.yes_ask*100).toFixed(1)+'¢ / No '+(market.no_ask*100).toFixed(1)+'¢ · regime '+ctx.live.regime.label);
+ const ind=ctx.live.indicators;
+ set('spMomentum',ind?('EMA 9/21/50 '+fmt$(ind.ema_9)+' / '+fmt$(ind.ema_21)+' / '+fmt$(ind.ema_50)+' · VWAP '+fmt$(ind.vwap)+' · RSI '+ind.rsi_14+' · MACD '+ind.macd+' · ATR '+ind.atr_14):'indicators unavailable');
+ set('spSessionLine','Session adjustment is inside the frozen model (capped); session stats embedded from history — display summary only.');
+}
 function renderV2(r,market,mins,stale,ctx,flow){
  const p=r.prediction,jobs=r.three_jobs,side=p.direction;
  const ask=side==='UP'?market.yes_ask:market.no_ask;
@@ -1392,6 +1436,7 @@ function renderV2(r,market,mins,stale,ctx,flow){
   if(askHist.length>1){c.strokeStyle='#f6f1ff';c.lineWidth=3;c.beginPath();
    askHist.forEach((a,i)=>{const x=10+i/(Math.max(1,askHist.length-1))*680,y=260-(a.ask/100)*240;i?c.lineTo(x,y):c.moveTo(x,y);});c.stroke();}
   else{c.fillStyle='#bdb0dc';c.font='22px sans-serif';c.fillText('Collecting ask samples while open…',16,140);}}
+ renderSpace(r,market,mins,stale,ctx,flow);
 }
 
 renderSession();
