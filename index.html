@@ -3,6 +3,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050208">
+<script>/* theme bootstrap: stored choice before paint; default dark brand */
+try{var t=localStorage.getItem('prophet.theme')||'dark';
+var light=t==='light'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches);
+document.documentElement.setAttribute('data-theme',light?'light':'dark');}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -247,6 +251,41 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
 .ltRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 8px;border-radius:8px;margin:3px 0;font-size:13px;min-width:0}
 .ltRow.ltBuy{background:rgba(46,230,168,.10);color:#a7f3d0}.ltRow.ltSell{background:rgba(255,125,143,.10);color:#fecdd3}
 .ltSide{font-weight:900;white-space:nowrap}.ltBuy .ltSide{color:var(--up)}.ltSell .ltSide{color:var(--down)}
+
+/* UI upgrades 2026-12-25 (8 approved, display-only): streak/sparkline,
+   flip pulse, price labels, share card, light theme. Dark = brand default. */
+#themeToggle{background:rgba(0,0,0,.3);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;cursor:pointer}
+.themeRow{display:flex;justify-content:flex-end;margin:6px 0 0}
+#streakFlame{font-weight:800;color:var(--warn);font-size:15px;margin:8px 0 4px}
+#recordSpark{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0}
+#recordSpark i{width:9px;height:9px;border-radius:50%;flex:none}
+#recordSpark i.w{background:var(--up);box-shadow:0 0 5px rgba(46,230,168,.7)}
+#recordSpark i.l{background:var(--down);opacity:.75}
+.priceLabels{position:relative;height:18px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--mut)}
+.priceLabels span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+#priceAskLab{color:var(--warn);font-weight:800}#priceAskLab.over{color:var(--down)}
+@keyframes flipPulse{0%,100%{box-shadow:0 0 0 rgba(255,125,143,0)}50%{box-shadow:0 0 26px rgba(255,125,143,.75)}}
+#spReversalAlert.flipPulse{animation:flipPulse 1.2s ease-in-out infinite;border-color:var(--down);font-weight:800}
+#quickCard.flipPulseCard{border-color:rgba(255,125,143,.8)}
+@keyframes ringUrgent{50%{filter:drop-shadow(0 0 12px rgba(246,196,83,.9))}}
+.ballRing.ringUrgent{animation:ringUrgent 1s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){#spReversalAlert.flipPulse,.ballRing.ringUrgent{animation:none}}
+html[data-theme="light"]{--bg:#f4eefc;--txt:#241243;--mut:#5b4a86;--line:rgba(124,58,237,.35);--card:rgba(255,255,255,.82);--up:#047857;--down:#be123c;--warn:#b45309}
+html[data-theme="light"] body{background:radial-gradient(700px 420px at 80% -5%,rgba(124,58,237,.18),transparent 60%),var(--bg);color:var(--txt)}
+html[data-theme="light"] body::before{display:none}
+html[data-theme="light"] header{background:linear-gradient(165deg,rgba(216,180,254,.5),rgba(255,255,255,.65))}
+html[data-theme="light"] h1,html[data-theme="light"] .headTitles h1{color:#3b1470;text-shadow:none}
+html[data-theme="light"] h2,html[data-theme="light"] h3{color:#4c1d95}
+html[data-theme="light"] .card{background:linear-gradient(160deg,rgba(237,233,254,.9),rgba(255,255,255,.85));box-shadow:0 10px 28px rgba(76,29,149,.16)}
+html[data-theme="light"] .tile,html[data-theme="light"] .gauge,html[data-theme="light"] .priceBar,html[data-theme="light"] .mlPriceBar,html[data-theme="light"] canvas{background:rgba(124,58,237,.07)}
+html[data-theme="light"] .tagline,html[data-theme="light"] footer.sub{color:#4c1d95}
+html[data-theme="light"] .headTitles .sub{color:#5b4a86}
+html[data-theme="light"] .density button,html[data-theme="light"] button.act,html[data-theme="light"] #themeToggle,html[data-theme="light"] #fxToggle{background:rgba(255,255,255,.7);color:#4c1d95}
+html[data-theme="light"] .density button.on{background:var(--acc);color:#fff}
+html[data-theme="light"] .stickyRecord,html[data-theme="light"] #gfBottomNav{background:rgba(255,255,255,.92)}
+html[data-theme="light"] .paperBanner{color:#92400e}
+html[data-theme="light"] .mlVerdict{color:var(--warn)}html[data-theme="light"] .mlVerdict.paper{color:var(--up)}
+html[data-theme="light"] .mlTickerSpot{color:#3b1470}
 </style></head><body data-mode="quick">
 <header>
 <div class="headRow"><div class="headMark"><img src="ball.png" alt="The Prophet crystal ball"></div>
@@ -258,6 +297,7 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
 <div class="density" role="tablist" aria-label="Density">
  <button id="viewQuick" class="on">⚡ Quick Call</button><button id="viewMore">▦ More</button><button id="viewFull">☰ Full</button>
 </div>
+<div class="themeRow"><button id="themeToggle" aria-label="Theme: dark. Tap to change.">☾ Dark</button></div>
 <div class="sub" id="freshness">Loading feeds…</div>
 </header>
 <div class="stickyRecord"><span>✦ Record</span><b id="stickyRecordVal">snapshot loading…</b></div>
@@ -302,6 +342,7 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
   <div class="row smallNums"><span id="spCost">Costs — · worth paying —</span><span class="pill warnPill" id="spPricePill">—</span></div>
   <div class="priceBar"><div id="spGreenZone"></div><div id="spHatch"></div><div class="mark" id="spMaxMark"></div><div class="mark" id="spAskMark"></div></div>
   <div class="sub mono" id="spBarLab">MAX — · ASK — · need ≥5¢ edge after fees</div>
+  <div class="priceLabels" aria-hidden="true"><span id="priceMaxLab">MAX —</span><span id="priceAskLab">ASK —</span></div>
   <div class="gfRR">
    <div class="tile"><div class="lab">MAX WORTH PAYING</div><div class="val" id="gfRrMax">—</div></div>
    <div class="tile"><div class="lab">EV AT ASK</div><div class="val" id="gfRrEv">—</div></div>
@@ -332,6 +373,10 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
  <div class="row"><span>$5 book (paper)</span><b id="topBook5">snapshot loading…</b></div>
  <div class="row"><span>Lifetime record</span><b id="topRecord">—</b></div>
  <div class="row"><span>Record freshness</span><b id="recordFresh">snapshot loading…</b></div>
+ <div id="streakFlame">🔥 Streak loads with the live record feed…</div>
+ <div id="recordSpark" aria-label="Last 50 graded windows, right or wrong"></div>
+ <div class="sub" id="recordSparkLab">Last 50 graded windows load with the live record.</div>
+ <button class="act" id="shareCardBtn">⤴ Share record card</button>
  <button class="act" data-goto="full">Why? Show the checks, charts &amp; ledger → Full</button>
 </div>
 
@@ -1751,4 +1796,6 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 <script src="flayr-features.js"></script>
 <!-- Learn tab: course/terms/cheat sheet/quiz (display only). -->
 <script src="learn.js"></script>
+<!-- UI upgrades 2026-12-25 (display only). Reversible: remove this line. -->
+<script src="ui-upgrades.js"></script>
 </body></html>
