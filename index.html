@@ -1354,6 +1354,15 @@ function renderSpace(r,market,mins,stale,ctx,flow){
  const ind=ctx.live.indicators;
  set('spMomentum',ind?('EMA 9/21/50 '+fmt$(ind.ema_9)+' / '+fmt$(ind.ema_21)+' / '+fmt$(ind.ema_50)+' · VWAP '+fmt$(ind.vwap)+' · RSI '+ind.rsi_14+' · MACD '+ind.macd+' · ATR '+ind.atr_14):'indicators unavailable');
  set('spSessionLine','Session adjustment is inside the frozen model (capped); session stats embedded from history — display summary only.');
+ // Always-live delivery hook (display only, zero model weight): widget /
+ // Live Activity / local-alert bridge in always-live.js + native-bridge.js.
+ try{document.dispatchEvent(new CustomEvent('prophet:call',{detail:{
+  ticker:market.ticker,direction:side,probUp:p.up_pct,probDown:p.down_pct,
+  grade:r.signal_strength.grade,recommendation:jobs.final_recommendation,
+  flipRiskPct:r.flip.flip_risk_pct,target:market.target,
+  windowLabel:($('windowLabel')||{}).textContent||'',minsLeft:mins,
+  record:($('spRecordStrip')||{}).textContent||'',updatedAt:Date.now()/1000,
+  stale:!!stale}}));}catch(e){}
 }
 function renderV2(r,market,mins,stale,ctx,flow){
  const p=r.prediction,jobs=r.three_jobs,side=p.direction;
@@ -1454,4 +1463,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 <!-- Prophet Pro tiers ($25/mo; free tier never paywalled). Reversible: remove these two lines. -->
 <script src="tiers-config.js"></script>
 <script src="tiers.js"></script>
+<!-- Always-live: install guidance, Pro alerts, refresh wiring. Reversible: remove these two lines + sw.js registration above. -->
+<script src="push-config.js"></script>
+<script src="always-live.js"></script>
 </body></html>
