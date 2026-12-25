@@ -215,8 +215,9 @@
         el.style.color = d >= 0 ? 'var(--up)' : 'var(--down)';
       }
     } else set('gcDist', '—');
-    var age = text('gfPrintAge');
-    set('gcPrintAge', age && age !== 'print —' ? age : 'print —');
+    var pill = $('gfPrintAge'), ageEl = $('gcPrintAge');
+    if (ageEl) ageEl.innerHTML = pill && pill.innerHTML ? pill.innerHTML :
+      '<span class="liveDot wait" aria-hidden="true"></span>WAITING · updated —';
     set('gcSamples', hist.length + ' samples · last 15 min while open');
     var rsi = num(text('rsi'));
     set('gcRsiVal', rsi == null ? '—' : rsi.toFixed(1) +
@@ -248,7 +249,8 @@
       var e = $(id); if (e) { e.textContent = '🔒 Pro'; e.style.color = ''; }
     });
     var set = function (id, v) { var e = $(id); if (e) e.textContent = v; };
-    set('gcPrintAge', 'print —');
+    var ageEl = $('gcPrintAge');
+    if (ageEl) ageEl.innerHTML = '<span class="liveDot wait" aria-hidden="true"></span>WAITING · updated —';
     set('gcSamples', 'live chart is Prophet Pro');
     set('gcTapeLab', '🔒 Live tape context is Prophet Pro.');
     var bar = $('gcTapeBuy'); if (bar) bar.style.width = '50%';

@@ -99,7 +99,7 @@
 
   /* 3 · Skipped / NO TRADE state card (live reason = Pro only). */
   var skipCard = mk('div', 'flSkipCard', 'flSkip liveOnly',
-    '<b id="flSkipTitle">Window state: waiting on the print.</b>' +
+    '<b id="flSkipTitle">Window state: waiting for the live feed.</b>' +
     '<div class="small" id="flSkipReason">No live reason until market + spot land — nothing is guessed.</div>' +
     '<div class="small mut" id="flSkipFeed">Feed updated: —</div>');
   var liveWrap = document.querySelector('#quickCard .liveOnly');
@@ -288,7 +288,7 @@
     var title = $('flSkipTitle'), reason = $('flSkipReason'), feed = $('flSkipFeed');
     if (!rec) {
       card.classList.remove('paper');
-      if (title) title.textContent = 'Window state: waiting on the print.';
+      if (title) title.textContent = 'Window state: waiting for the live feed.';
       if (reason) reason.textContent = 'No live reason until market + spot land — nothing is guessed.';
     } else if (rec === 'NO TRADE') {
       card.classList.remove('paper');

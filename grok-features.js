@@ -116,7 +116,7 @@
     var con = (rows.match(/▼/g) || []).length;
     var neu = (rows.match(/•/g) || []).length;
     if (score == null || (!sup && !con && !neu)) {
-      el.textContent = 'Agreement: waiting on the print.';
+      el.textContent = 'Agreement: waiting for the live feed.';
       return;
     }
     el.innerHTML = '<b>Agreement ' + score.toFixed(2) + '</b> · ' + sup +
@@ -126,7 +126,7 @@
       '<span class="mut">Weighted share supporting the call. Rows are not independent evidence.</span>';
   }
 
-  /* --- 6. Print age / freshness pill ------------------------------------
+  /* --- 6. LIVE freshness pill ------------------------------------------
      Mirrors the existing lastPrint line (feed ages from render). */
   function renderPrintAge() {
     var pill = $('gfPrintAge');
@@ -134,12 +134,15 @@
     var t = text('lastPrint');
     var age = num(t);
     if (!t || /waiting/i.test(t)) {
-      pill.textContent = 'print —';
+      pill.innerHTML = '<span class="liveDot wait" aria-hidden="true"></span>WAITING · updated —';
       pill.className = 'gfPrintAge wait';
       return;
     }
-    pill.textContent = 'print ' + (age == null ? '—' : age.toFixed(0) + 's') + ' ago';
-    pill.className = 'gfPrintAge' + (/STALE/i.test(t) ? ' stale' : '');
+    var delayed = /DELAYED|STALE/i.test(t);
+    pill.innerHTML = '<span class="liveDot' + (delayed ? ' delayed' : '') +
+      '" aria-hidden="true"></span>' + (delayed ? 'DELAYED' : 'LIVE') +
+      ' · updated ' + (age == null ? '—' : age.toFixed(0) + 's ago');
+    pill.className = 'gfPrintAge' + (delayed ? ' stale' : '');
   }
 
   /* --- 7. Session base rate (embedded historical stats, display-only) --
@@ -234,7 +237,7 @@
     var marker = $('gfDistMarker');
     if (marker) marker.style.left = 'calc(50% - 2px)';
     var pill = $('gfPrintAge');
-    if (pill) { pill.textContent = 'print —'; pill.className = 'gfPrintAge wait'; }
+    if (pill) { pill.innerHTML = '<span class="liveDot wait" aria-hidden="true"></span>WAITING · updated —'; pill.className = 'gfPrintAge wait'; }
   }
   function tick() {
     if (!isPro()) { clearLive(); return; }

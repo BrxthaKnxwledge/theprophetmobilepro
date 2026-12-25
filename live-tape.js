@@ -97,7 +97,7 @@
     var buy = 0, sell = 0;
     s60.forEach(function (p) { if (p.side === 'buy') buy += p.usd; else sell += p.usd; });
     var delta = buy - sell;
-    var lean = !s60.length ? 'Waiting on prints…' :
+    var lean = !s60.length ? 'Waiting on trades…' :
       (Math.abs(delta) < 0.05 * (buy + sell) ? 'Balanced — neither side leaning' :
        (delta > 0 ? 'Buyers leaning' : 'Sellers leaning'));
     var big = prints.filter(function (p) { return p.ts >= now - 300; })
@@ -106,29 +106,33 @@
     var newest = prints.reduce(function (a, p) { return Math.max(a, p.ts); }, 0);
     var oldest = prints.reduce(function (a, p) { return a ? Math.min(a, p.ts) : p.ts; }, 0);
     var age = newest ? Math.max(0, Math.round(now - newest)) : null;
-    var fresh = age == null ? 'WAITING' : (age <= 15 ? 'LIVE · newest print ' + age + 's ago'
-      : 'DELAYED · newest print ' + age + 's ago — retrying');
+    var freshState = age == null ? 'waiting' : (age <= 15 ? 'live' : 'delayed');
+    var fresh = age == null ? 'WAITING · updated —' : (age <= 15 ? 'LIVE · updated ' + age + 's ago'
+      : 'DELAYED · updated ' + age + 's ago — retrying');
     return {buy:buy, sell:sell, delta:delta, lean:lean, big:big, live:live,
-      fresh:fresh, buffer: oldest ? Math.round(now - oldest) : 0, n60:s60.length};
+      fresh:fresh, freshState:freshState, buffer: oldest ? Math.round(now - oldest) : 0, n60:s60.length};
   }
   function render() {
     if (!isPro()) return clearLive();
     var now = Date.now()/1000, s = summary(now);
     var verdict = s.lean + ' · Buys ' + fmtUsd(s.buy) + ' vs Sells ' + fmtUsd(s.sell) +
       ' · 60s delta ' + (s.delta >= 0 ? '+' : '−') + fmtUsd(Math.abs(s.delta)) +
-      ' (' + s.n60 + ' prints)';
+      ' (' + s.n60 + ' trades)';
     var freshLine = s.fresh + ' · ' + s.live.length + ' of ' + VENUES.length +
       ' venues live · buffer ' + s.buffer + 's · REST polling while open, not streaming';
-    var bigLine = s.big ? 'Biggest print (5m): ' + LABEL[s.big.venue] + ' ' +
+    var freshHtml = '<span class="liveDot' +
+      (s.freshState === 'delayed' ? ' delayed' : s.freshState === 'waiting' ? ' wait' : '') +
+      '" aria-hidden="true"></span>' + esc(freshLine);
+    var bigLine = s.big ? 'Biggest trade (5m): ' + LABEL[s.big.venue] + ' ' +
       s.big.side.toUpperCase() + ' ' + fmtUsd(s.big.usd) + ' @ ' + fmtPrice(s.big.price) +
-      ' · ' + Math.max(0, Math.round(now - s.big.ts)) + 's ago' : 'Biggest print: collecting…';
+      ' · ' + Math.max(0, Math.round(now - s.big.ts)) + 's ago' : 'Biggest trade: collecting…';
     ['ltSummary','mlTapeSummary'].forEach(function (id) { var e = $(id); if (e) e.textContent = verdict; });
-    var f = $('ltFresh'); if (f) f.textContent = freshLine;
-    var mf = $('mlTapeFresh'); if (mf) mf.textContent = freshLine;
+    var f = $('ltFresh'); if (f) f.innerHTML = freshHtml;
+    var mf = $('mlTapeFresh'); if (mf) mf.innerHTML = freshHtml;
     ['ltBig','mlTapeBig'].forEach(function (id) { var e = $(id); if (e) e.textContent = bigLine; });
     var pct = (s.buy + s.sell) ? Math.round(100 * s.buy / (s.buy + s.sell)) : 50;
     ['ltBuyBar','mlTapeBuy'].forEach(function (id) { var e = $(id); if (e) e.style.width = pct + '%'; });
-    // Full: grouped by venue, recent first within group, min-print filtered.
+    // Full: grouped by venue, recent first within group, min-trade-size filtered.
     var host = $('ltGroups');
     if (host) {
       var html = '';
@@ -140,19 +144,19 @@
           (st.err === 'waiting' ? 'waiting' : 'unavailable — retrying');
         html += '<div class="ltGroup"><div class="ltGroupHead"><span class="ltBadge">' +
           esc(LABEL[v]) + '</span><span class="mut">' + state + ' · ' + rows.length +
-          ' prints ≥ ' + fmtUsd(minPrint) + '</span></div>' +
+          ' trades ≥ ' + fmtUsd(minPrint) + '</span></div>' +
           (rows.length ? rows.map(function (p) { return rowHtml(p, now); }).join('')
-            : '<div class="small mut">No prints at this size yet — nothing invented.</div>') + '</div>';
+            : '<div class="small mut">No trades at this size yet — nothing invented.</div>') + '</div>';
       });
       host.innerHTML = html;
     }
-    // More compact: top 5 recent filtered prints.
+    // More compact: top 5 recent filtered trades.
     var mh = $('mlTapeRows');
     if (mh) {
       var top = prints.filter(function (p) { return p.usd >= minPrint; })
         .sort(function (a, b) { return b.ts - a.ts; }).slice(0, 5);
       mh.innerHTML = top.length ? top.map(function (p) { return rowHtml(p, now); }).join('')
-        : '<div class="small mut">Collecting prints ≥ ' + fmtUsd(minPrint) + '…</div>';
+        : '<div class="small mut">Collecting trades ≥ ' + fmtUsd(minPrint) + '…</div>';
     }
     document.querySelectorAll('.ltPill').forEach(function (b) {
       b.classList.toggle('on', +b.dataset.min === minPrint);

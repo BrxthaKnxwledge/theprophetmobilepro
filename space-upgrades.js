@@ -128,7 +128,7 @@
       var d = spotHist[spotHist.length - 1].v - old.v;
       return (d >= 0 ? '+' : '−') + '$' + Math.abs(d).toFixed(2);
     }
-    e.textContent = 'Feed ages: ' + (text('gfPrintAge') || 'print —') + ' · ' +
+    e.textContent = 'Feed ages: ' + (text('gfPrintAge') || 'WAITING · updated —') + ' · ' +
       (text('ltFresh') || 'tape freshness waiting') +
       ' · spot slope 1m ' + slope(60000) + ' · 5m ' + slope(300000) +
       ' (device-sampled while open) · ' + (text('spTelemetry') || '');
@@ -139,7 +139,7 @@
     var e = $('suContrib'); if (!e) return;
     var rows = text('disagree').split('\n').map(function (l) { return l.trim(); })
       .filter(Boolean).slice(0, 20);
-    if (!rows.length || rows[0] === '—') { e.textContent = 'Contributions: waiting on print.'; return; }
+    if (!rows.length || rows[0] === '—') { e.textContent = 'Contributions: waiting for the live feed.'; return; }
     var parsed = rows.map(function (l, i) {
       var support = /support/i.test(l), conflict = /conflict|contradict/i.test(l);
       return {label: l.slice(0, 90), score: support ? 1 : conflict ? -1 : 0, i: i};

@@ -79,7 +79,7 @@
     }
     set('mlCloses', text('windowLabel') ?
       text('windowLabel') + ' · closes in ' + (text('leftLabel') || '—') : 'closes —');
-    set('mlLiveMeta', 'model snapshot · ' + (text('gfPrintAge') || 'print —') +
+    set('mlLiveMeta', 'model snapshot · ' + (text('gfPrintAge') || 'WAITING · updated —') +
       ' · ticker + odds live while visible');
     // Price discipline mirror (ask/max parsed from frozen render spCost)
     var cost = text('spCost'); // "Costs 99.9¢ · worth paying 90.0¢"
@@ -115,7 +115,7 @@
     var stale = /STALE/i.test(text('lastPrint')) ||
       /stale/i.test(($('gfPrintAge') || {}).className || '');
     set('mlTileData', stale ? 'STALE' : 'GOOD');
-    set('mlTileDataNote', (text('gfPrintAge') || 'print —') +
+    set('mlTileDataNote', (text('gfPrintAge') || 'WAITING · updated —') +
       ' · BRTI approx · snapshot governs');
     set('mlTileExec', ask == null ? '—' :
       max == null ? 'NO ENTRY' : ask > max ? 'POOR PRICE' : 'FAIR PRICE');
@@ -126,7 +126,7 @@
   function renderTickerTape() {
     set('mlTickerSpot', text('stripSpot') || '—');
     set('mlTickerMeta', 'BTC vs target (BRTI approximation — not official BRTI) · ' +
-      (text('gfPrintAge') || 'print —') + ' · ~1s while visible, pauses hidden');
+      (text('gfPrintAge') || 'WAITING · updated —') + ' · ~1s while visible, pauses hidden');
     set('mlTickerDist', (text('stripDist') || '—') + ' ' +
       (text('stripDistNote') || 'vs target') + ' · target ' +
       (text('stripTarget') || '—') + ' · amber dashed = official window target on chart');

@@ -42,11 +42,11 @@
       'RSI 98 in a strong trend usually means buyers are aggressive, not that a crash is scheduled. RSI 18 can stay pinned while sellers keep pressing.',
       'Use RSI for exhaustion context alongside price vs target and flow. One indicator is a hint; independent clusters agreeing is evidence.'] },
     { t: 'Flow: buyers vs sellers', b: [
-      'The Live Tape aggregates real prints across venues. Buys vs sells in dollars, the 60-second delta, and the biggest print show who is pressing right now.',
-      'A big print is not a prediction. One $100K buy into heavy selling can be absorption or a trap \u2014 persistence across minutes and venues is what matters.',
+      'The Live Tape aggregates real trades across venues. Buys vs sells in dollars, the 60-second delta, and the biggest trade shows who is pressing right now.',
+      'A big trade is not a prediction. One $100K buy into heavy selling can be absorption or a trap \u2014 persistence across minutes and venues is what matters.',
       'Tape in The Prophet is display-only, zero model weight. It teaches you to see pressure; the frozen model makes the call.'] },
     { t: 'Flip risk and the reversal watch', b: [
-      'Flip risk is the minority probability: call UP 62% and flip risk is 38%. The closer to 50/50, the more one strong print can flip the window.',
+      'Flip risk is the minority probability: call UP 62% and flip risk is 38%. The closer to 50/50, the more one strong trade can flip the window.',
       'Checkpoints at minutes 3/5/7 and journal marks at 4/11 track how the window evolves. A flip vs the original call is flagged honestly \u2014 the original is never rewritten.',
       'The Reversal Advisory needs persistence and independent clusters before it warns. Silence is not safety: silent-window reversal rate is tracked too.'] },
     { t: 'Grades, evidence, and the record', b: [
@@ -67,7 +67,7 @@
   var TERMS = [
     ['Target / strike', 'The price BTC must finish at or above for UP to win. Set when the window opens; tie = UP.'],
     ['Settlement', 'The official closing determination that grades the call. Estimates never grade \u2014 only official settlement does.'],
-    ['BRTI approx', 'A multi-exchange estimate of the settlement index shown for context. Labeled approx because it is not the official print.'],
+    ['BRTI approx', 'A multi-exchange estimate of the settlement index shown for context. Labeled approx because it is not the official settlement value.'],
     ['Ask', 'The price you would pay right now for a contract, in cents. 62\u00a2 ask \u2248 market implying ~62%.'],
     ['Max worth paying', 'The highest ask that still leaves value after fees and margin. Above it: NO TRADE.'],
     ['Fair value', 'What a contract is worth if the model probability is right: P \u00d7 $1.'],
@@ -92,7 +92,7 @@
     ['RSI', 'Momentum gauge 0\u2013100. >75 stretched, <25 washed out. Context, not a reversal guarantee.'],
     ['MACD', 'Trend/momentum lines from EMA differences; histogram shows momentum expanding or fading.'],
     ['VWAP', 'Volume-weighted average price. Above it, buyers have been in control of the session.'],
-    ['Live Tape', 'Aggregated real trade prints across venues. Display-only, zero model weight.'],
+    ['Live Tape', 'Aggregated real trades across venues. Display-only, zero model weight.'],
     ['Delta (60s)', 'Buy dollars minus sell dollars over the last minute. Who is pressing right now.'],
     ['Distance to target', 'Spot estimate minus target in dollars. Small distance + late window = flip danger.'],
     ['Session base rate', 'How often this ET hour historically settled UP. Context inside the model, capped.'],
@@ -110,9 +110,9 @@
     { q: 'Flip risk on a DOWN 57% / UP 43% call is\u2026',
       a: ['57%', '43%', '14%'], c: 1, why: 'Flip risk is the minority probability.' },
     { q: 'What grades a call at the close?',
-      a: ['The BRTI estimate', 'The last tape print', 'Official settlement'], c: 2,
+      a: ['The BRTI estimate', 'The last tape trade', 'Official settlement'], c: 2,
       why: 'Estimates are context. Only official settlement grades.' },
-    { q: 'RSI prints 98 during a strong uptrend. Best read?',
+    { q: 'RSI reads 98 during a strong uptrend. Best read?',
       a: ['Crash is guaranteed', 'Buyers are aggressive; stretched, not a scheduled reversal', 'Ignore price entirely'], c: 1,
       why: 'Overbought = stretched momentum, not a timing signal by itself.' },
     { q: 'EMA 9 > 21 > 200, fanned out, price above all three. Structure is\u2026',
@@ -120,9 +120,9 @@
     { q: 'Checkpoints inside one window count as\u2026',
       a: ['Independent samples', 'One graded window of evidence', 'Extra wins'], c: 1,
       why: 'Evidence counts unique graded windows only.' },
-    { q: 'A single $100K buy print appears while sellers dominate the tape. It means\u2026',
+    { q: 'A single $100K buy trade appears while sellers dominate the tape. It means\u2026',
       a: ['UP is confirmed', 'Nothing alone \u2014 persistence across venues/minutes matters', 'The model must flip'], c: 1,
-      why: 'A big print is not a prediction. Tape is display-only.' },
+      why: 'A big trade is not a prediction. Tape is display-only.' },
     { q: 'Grade A on a call means\u2026',
       a: ['Guaranteed win', 'Strong evidence quality behind the call', 'The ask is cheap'], c: 1,
       why: 'Grade is evidence quality, not confidence or price.' },
@@ -198,7 +198,7 @@
       '<p><b>MACD</b> \u2014 histogram growing = momentum expanding; shrinking toward zero = move tiring. Signal cross = momentum shift, late by design.</p>' +
       '<p><b>VWAP</b> \u2014 price above = buyers in control of the session; below = sellers. Reclaim/loss flips the intraday bias.</p>' +
       '<p><b>Distance to target</b> \u2014 far + late = settled shape; near + late = coin-flip danger zone, flip risk rules.</p>' +
-      '<p><b>Tape</b> \u2014 buy/sell dollars and 60s delta show pressure now. Persistence beats one big print.</p>' +
+      '<p><b>Tape</b> \u2014 buy/sell dollars and 60s delta show pressure now. Persistence beats one big trade.</p>' +
       '<p class="mut">Chart is context. The frozen model weighs clusters; no single line makes the call.</p></div></div>';
   }
 

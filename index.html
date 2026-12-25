@@ -27,7 +27,7 @@ h2{font-family:'Chakra Petch',sans-serif;letter-spacing:1.5px;font-size:16px;col
 .card{background:linear-gradient(160deg,rgba(45,20,90,.75),var(--card));border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 0 24px rgba(124,58,237,.22),0 16px 40px rgba(0,0,0,.5);backdrop-filter:blur(8px)}
 body[data-mode="quick"] .d-more,body[data-mode="quick"] .d-full,body[data-mode="more"] .d-full{display:none!important}
 .livePill{display:inline-block;border:1px solid rgba(46,230,168,.6);color:var(--up);border-radius:999px;padding:2px 10px;font-size:11px;font-weight:800;letter-spacing:1.2px}
-.liveDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 10px var(--up);margin-right:5px;animation:pulse 1.6s infinite}.liveDot.stale{background:var(--warn);box-shadow:0 0 10px var(--warn)}.liveDot.wait{background:var(--mut);box-shadow:none;animation:none}@keyframes pulse{50%{opacity:.35}}
+.liveDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 10px var(--up);margin-right:5px;animation:pulse 1.6s infinite}.liveDot.stale,.liveDot.delayed{background:var(--warn);box-shadow:0 0 10px var(--warn)}.liveDot.wait{background:var(--mut);box-shadow:none;animation:none}@keyframes pulse{50%{opacity:.35}}@media (prefers-reduced-motion: reduce){.liveDot{animation:none}}
 .spDecision{font-family:'Chakra Petch',sans-serif;font-size:clamp(38px,11vw,64px);font-weight:800;letter-spacing:2px;line-height:1.05}
 .spDecision.paper{color:var(--up);text-shadow:0 0 26px rgba(46,230,168,.55)}.spDecision.notrade{color:var(--warn);text-shadow:0 0 26px rgba(246,196,83,.45)}
 .decision{font-weight:800;letter-spacing:1px}.paper{color:var(--up)}.notrade{color:var(--warn)}
@@ -143,7 +143,7 @@ canvas,svg,img{max-width:100%}
 /* Grok features 2026-12-25 (items 1-8, display-only) */
 body{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
 .gfEdge{font-weight:800;font-size:14px;margin:6px 0;overflow-wrap:anywhere}
-.gfPrintAge{display:inline-block;border:1px solid rgba(167,139,250,.6);color:#d8b4fe;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:800;letter-spacing:.6px;margin-left:6px;vertical-align:middle}
+.gfPrintAge{display:inline-flex;align-items:center;gap:1px;border:1px solid rgba(167,139,250,.6);color:#d8b4fe;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:800;letter-spacing:.6px;margin-left:6px;vertical-align:middle}
 .gfPrintAge.stale{border-color:var(--warn);color:var(--warn)}
 .gfPrintAge.wait{color:var(--mut);border-color:var(--line)}
 .gfRR{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:10px 0}
@@ -241,7 +241,7 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
 .d-more .card{padding:15px}
 .d-more h2{font-size:19px;letter-spacing:.09em;text-transform:uppercase}
 /* Live Tape Space-video features 2026-12-25 */
-.ltPills{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ltPill{padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--mut);font-weight:800;font-size:12px}.ltPill.on{background:var(--acc);color:#fff}
+.ltPills{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}.ltPill{padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--mut);font-weight:800;font-size:12px}.ltPill.on{background:var(--acc);color:#fff}
 .ltGroup{margin:10px 0}.ltGroupHead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
 .ltBadge{font-size:11px;font-weight:800;letter-spacing:.04em;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(124,58,237,.25);color:#e9d5ff;white-space:nowrap}
 .ltRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 8px;border-radius:8px;margin:3px 0;font-size:13px;min-width:0}
@@ -264,9 +264,9 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
 
 <!-- QUICK CALL -->
 <div class="card" id="quickCard">
- <div class="sub"><span class="livePill" id="autoLive"><span class="liveDot wait"></span>auto · waiting</span>
-  <span class="gfPrintAge wait" id="gfPrintAge">print —</span> <span id="windowLabel">window not loaded yet</span> · closes in <b id="leftLabel">—</b></div>
- <div class="sub" id="lastPrint">Last print: waiting on the next print.</div>
+ <div class="sub"><span class="livePill" id="autoLive"><span class="liveDot wait" aria-hidden="true"></span>WAITING</span>
+  <span class="gfPrintAge wait" id="gfPrintAge"><span class="liveDot wait" aria-hidden="true"></span>WAITING · updated —</span> <span id="windowLabel">window not loaded yet</span> · closes in <b id="leftLabel">—</b></div>
+ <div class="sub" id="lastPrint"><span class="liveDot wait" aria-hidden="true"></span>WAITING · updated — · waiting for the live feed.</div>
  <div id="delayedPanel" style="display:none;border:1px solid #4c2a85;border-radius:16px;padding:14px;margin:10px 0;background:rgba(124,58,237,.10)">
   <div class="sub">DELAYED CALL · FREE TIER · HISTORY, NOT LIVE</div>
   <div class="big" id="delayedPrev" style="font-size:20px">Previous graded window loading…</div>
@@ -277,12 +277,12 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
   <div class="small mut">Then $25/month, cancel anytime. Have a promo code? Open Pro and tap “Have a promo code?”</div>
  </div>
  <div class="liveOnly">
-  <div class="waitbox small" id="waitingState"><b>Waiting on the next print.</b> No call until market + spot land — dashes mean “not in yet,” never a guess.</div>
+  <div class="waitbox small" id="waitingState"><b>Waiting for the live feed.</b> No call until market + spot land — dashes mean “not in yet,” never a guess.</div>
   <div class="heroGrid"><div class="heroMain">
-   <div class="plainVerdict notrade" id="plainVerdict">Waiting on the next print.</div>
+   <div class="plainVerdict notrade" id="plainVerdict">Waiting for the live feed.</div>
    <div class="spDecision notrade" id="spDecision">WAITING</div>
    <div class="big" id="spDir">—</div>
-   <div class="small" id="spReason">Waiting for the print.</div>
+   <div class="small" id="spReason">Waiting for the live feed.</div>
    <div class="sub"><span id="spGrade">Grade —</span> · <span id="spGradeN">n=— graded</span></div>
    <div class="gfEdge" id="gfEdge">Edge vs market: —</div>
   </div>
@@ -354,7 +354,7 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
   <div class="mlSplit"><i class="up" id="mlSplitUp" style="width:50%"></i><i class="dn" id="mlSplitDn" style="width:50%"></i></div>
   <div class="small" id="readSentence">—</div>
   <div class="big" id="spDecision2" style="display:none">—</div>
-  <div class="heroCall" id="heroCall" style="display:none">Waiting on the next print.</div>
+  <div class="heroCall" id="heroCall" style="display:none">Waiting for the live feed.</div>
   <div><span class="decision" id="decision">WAITING</span> <span class="tag" id="edgeTag">price discipline on</span></div>
   <div class="big" id="callLine" style="font-size:18px">—</div>
   <h3>Price discipline · <span id="mlPriceSide">—</span></h3>
@@ -395,12 +395,12 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
  <div class="card liveOnly"><div class="mlHead"><h2>✦ Live Tape · buyers &amp; sellers</h2><span class="tag">display-only · zero weight</span></div>
   <div class="small" id="mlTapeSummary">Tape loading…</div>
   <div class="mlTapeBar"><i class="buy" id="mlTapeBuy" style="width:50%"></i><i class="sell" id="mlTapeSell"></i></div>
-  <div class="small" id="mlTapeBig">Biggest print: collecting…</div>
+  <div class="small" id="mlTapeBig">Biggest trade: collecting…</div>
   <div class="small mut" id="mlTapeFresh">Freshness: waiting…</div>
-  <div class="ltPills" aria-label="Minimum print size"><button class="ltPill" data-min="2000">$2K</button><button class="ltPill" data-min="5000">$5K</button><button class="ltPill" data-min="10000">$10K</button><button class="ltPill" data-min="25000">$25K</button><button class="ltPill" data-min="50000">$50K</button><button class="ltPill" data-min="100000">$100K</button></div>
+  <div class="ltPills" aria-label="Minimum trade size"><span class="small mut" aria-hidden="true">Min trade size</span><button class="ltPill" data-min="2000">$2K</button><button class="ltPill" data-min="5000">$5K</button><button class="ltPill" data-min="10000">$10K</button><button class="ltPill" data-min="25000">$25K</button><button class="ltPill" data-min="50000">$50K</button><button class="ltPill" data-min="100000">$100K</button></div>
   <div id="mlTapeRows"></div>
   <div id="tape" class="small mut">—</div>
-  <div class="small mut">Aggregate of public feeds: Coinbase/Kraken/Bitstamp/Gemini/Binance US spot + OKX/Deribit perps — display-only, zero model weight, not a prediction. A big print is context, watching is not acting.</div></div>
+  <div class="small mut">Aggregate of public feeds: Coinbase/Kraken/Bitstamp/Gemini/Binance US spot + OKX/Deribit perps — display-only, zero model weight, not a prediction. A big trade is context, watching is not acting.</div></div>
  <div class="card liveOnly"><h2>2 · Risk &amp; 3 · Market</h2>
   <div class="mlTiles3">
    <div class="tile"><div class="lab">SPOT · LIVE</div><div class="val" id="mlRiskSpot">—</div><div class="note">BRTI approx, not official</div></div>
@@ -492,7 +492,7 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
    <div class="tile"><div class="lab">BTC SPOT (EST.)</div><div class="val" id="gcSpot">—</div></div>
    <div class="tile"><div class="lab">TARGET</div><div class="val" id="gcTarget">—</div></div>
    <div class="tile"><div class="lab">DISTANCE</div><div class="val" id="gcDist">—</div></div>
-   <div class="tile"><div class="lab">FRESHNESS</div><div class="val" id="gcPrintAge">print —</div></div>
+   <div class="tile"><div class="lab">FRESHNESS</div><div class="val" id="gcPrintAge"><span class="liveDot wait" aria-hidden="true"></span>WAITING · updated —</div></div>
   </div>
   <div class="gcWrap gcLocked" id="gcWrap">
    <div class="gcPanels">
@@ -516,12 +516,12 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
  <div class="card liveOnly" id="ltCard"><div class="mlHead"><h2>✦ Live Tape · buyers &amp; sellers</h2><span class="tag">display-only · zero weight</span></div>
   <div class="small" id="ltSummary">Tape loading…</div>
   <div class="mlTapeBar"><i class="buy" id="ltBuyBar" style="width:50%"></i><i class="sell"></i></div>
-  <div class="small" id="ltBig">Biggest print: collecting…</div>
+  <div class="small" id="ltBig">Biggest trade: collecting…</div>
   <div class="small mut" id="ltFresh">Freshness: waiting…</div>
-  <div class="ltPills" aria-label="Minimum print size"><button class="ltPill" data-min="2000">$2K</button><button class="ltPill" data-min="5000">$5K</button><button class="ltPill" data-min="10000">$10K</button><button class="ltPill" data-min="25000">$25K</button><button class="ltPill" data-min="50000">$50K</button><button class="ltPill" data-min="100000">$100K</button></div>
+  <div class="ltPills" aria-label="Minimum trade size"><span class="small mut" aria-hidden="true">Min trade size</span><button class="ltPill" data-min="2000">$2K</button><button class="ltPill" data-min="5000">$5K</button><button class="ltPill" data-min="10000">$10K</button><button class="ltPill" data-min="25000">$25K</button><button class="ltPill" data-min="50000">$50K</button><button class="ltPill" data-min="100000">$100K</button></div>
   <div id="ltGroups"></div>
-  <div class="small mut">Aggregate of public feeds: Coinbase/Kraken/Bitstamp/Gemini/Binance US spot + OKX/Deribit perps (contract sizes converted to BTC) — display-only, zero weight in frozen v1.4.1, not aggr.trade, not a prediction. A big print ≠ prediction; watching is not acting. Unavailable venues are labeled, never invented.</div></div>
- <div class="card liveOnly"><h2>Disagreement · indicator contributions</h2><div id="gfAgreementSummary" class="small">Agreement: waiting on the print.</div><div id="disagree" class="small">—</div>
+  <div class="small mut">Aggregate of public feeds: Coinbase/Kraken/Bitstamp/Gemini/Binance US spot + OKX/Deribit perps (contract sizes converted to BTC) — display-only, zero weight in frozen v1.4.1, not aggr.trade, not a prediction. A big trade ≠ prediction; watching is not acting. Unavailable venues are labeled, never invented.</div></div>
+ <div class="card liveOnly"><h2>Disagreement · indicator contributions</h2><div id="gfAgreementSummary" class="small">Agreement: waiting for the live feed.</div><div id="disagree" class="small">—</div>
   <div class="small mut">Rows are not independent evidence.</div>
   <h3>Session</h3><div class="small" id="spSessionLine">—</div><div class="small" id="gfSessionBase">Session base rate: loading embedded history…</div></div>
 
@@ -1329,6 +1329,12 @@ function applyTierGate(){
   const d=$('delayedPrev');
   if(d)d.textContent=prev?('Previous window: '+prev):'Previous graded window unavailable right now — record below is still public; nothing is guessed.';
   const wl=$('windowLabel'); if(wl)wl.textContent='delayed (free) — live window is Pro';
+  const waitDot='<span class="liveDot wait" aria-hidden="true"></span>';
+  const al=$('autoLive'); if(al)al.innerHTML=waitDot+'WAITING';
+  const lp=$('lastPrint'); if(lp)lp.innerHTML=waitDot+'WAITING · updated — · live feed is Pro.';
+  const gp=$('gfPrintAge'); if(gp){gp.innerHTML=waitDot+'WAITING · updated —';gp.className='gfPrintAge wait';}
+  const fr=$('freshness'); if(fr)fr.textContent='Free · delayed call · live feed is Pro';
+  const fs=$('feedStatus'); if(fs)fs.textContent='Free · delayed call · live feed is Pro';
  }
  return pro;
 }
@@ -1345,22 +1351,22 @@ function render(){
  const printAges=[ages.market,ages.spot].filter(v=>v!=null);
  const lastPrintAge=printAges.length?Math.min(...printAges):null;
  const autoStale=(ages.spot!=null&&ages.spot>10)||(ages.market!=null&&ages.market>10);
- $('autoLive').innerHTML='<span class="liveDot '+(lastPrintAge==null?'wait':autoStale?'stale':'')+'"></span>auto · '+(lastPrintAge==null?'waiting':autoStale?'stale':'live');
- $('lastPrint').textContent=lastPrintAge==null?'Last print: waiting on the next print — no feed has landed yet.'
-  :'Last print: '+lastPrintAge.toFixed(0)+'s ago'+(autoStale?' — STALE (>10s), call greyed; do not act on it.':' · feeds fresh.');
+ $('autoLive').innerHTML='<span class="liveDot '+(lastPrintAge==null?'wait':autoStale?'delayed':'')+'" aria-hidden="true"></span>'+(lastPrintAge==null?'WAITING':autoStale?'DELAYED':'LIVE');
+ $('lastPrint').innerHTML='<span class="liveDot '+(lastPrintAge==null?'wait':autoStale?'delayed':'')+'" aria-hidden="true"></span>'+(lastPrintAge==null?'WAITING · updated — · no feed has landed yet.'
+  :(autoStale?'DELAYED':'LIVE')+' · updated '+lastPrintAge.toFixed(0)+'s ago'+(autoStale?' — STALE (>10s), call greyed; do not act on it.':' · feeds fresh.'));
  const stale=(ages.spot!=null&&ages.spot>10)||(ages.market!=null&&ages.market>10);
  $('quickCard').classList.toggle('grey',!!stale);
  $('staleAlarm').innerHTML=stale?'<div class="badbox">⚠ STALE DATA — a feed is &gt;10s old. Call greyed out; do not act on it.</div>':'';
  if(!S.mkt||!S.spot){
   const missing=[!S.mkt?'BTC 15-min window':null,!S.spot?'BTC spot':null].filter(Boolean).join(' + ');
   $('waitingState').style.display='';
-  $('waitingState').innerHTML='<b>Waiting on the next print.</b> Still missing: '+missing+'. No call is shown until both land — dashes mean “not in yet,” never a guess.'+(Object.keys(S.feedErr).length?' Feed note: '+Object.values(S.feedErr).join('; ')+'.':'')+' Retrying automatically.';
-  $('heroCall').textContent='Waiting on the next print.';
+  $('waitingState').innerHTML='<b>Waiting for the live feed.</b> Still missing: '+missing+'. No call is shown until both land — dashes mean “not in yet,” never a guess.'+(Object.keys(S.feedErr).length?' Feed note: '+Object.values(S.feedErr).join('; ')+'.':'')+' Retrying automatically.';
+  $('heroCall').textContent='Waiting for the live feed.';
   $('readSentence').textContent='Waiting for '+missing+' before reading this window. Nothing is invented while the feed is out.';
   $('decision').textContent='WAITING';$('decision').className='decision notrade';
-  $('edgeTag').textContent='no call until the print lands';
-  $('callLine').textContent='Waiting on the next print — '+missing+' not in yet.';
-  $('oneThing').textContent='Waiting on the next print ('+missing+'). A missing feed is not a signal.';
+  $('edgeTag').textContent='no call until the live feed lands';
+  $('callLine').textContent='Waiting for the live feed — '+missing+' not in yet.';
+  $('oneThing').textContent='Waiting for the live feed ('+missing+'). A missing feed is not a signal.';
   return;}
  $('waitingState').style.display='none';
  const m=S.mkt;const close=new Date(m.close_time),open=new Date(m.open_time);
@@ -1436,7 +1442,7 @@ function oneThing(r,market,mins,stale,ctx){
  if(r.three_jobs.max_entry_cents!=null&&ask*100>r.three_jobs.max_entry_cents)
   return 'Price, not direction: ask '+(ask*100).toFixed(1)+'¢ beats max '+r.three_jobs.max_entry_cents.toFixed(1)+'¢. Right side, wrong price = no trade.';
  if(ctx.live.regime.label==='spike')return 'Volatility spike regime — distance from target means less and late flips are likelier.';
- if(mins<=1)return 'Final minute: settlement is the average of this minute, not the last print. Watch the settlement-average tracker.';
+ if(mins<=1)return 'Final minute: settlement is the average of this minute, not the last traded price. Watch the settlement-average tracker.';
  if(r.prediction.confidence_pct<55)return 'Chop / coin-flip window — flat signals, no edge to force. NO TRADE is a valid answer.';
  return 'Watch flip risk ('+r.flip.flip_risk_pct.toFixed(1)+'%) and whether ask stays at or below max '+((r.three_jobs.max_entry_cents||0).toFixed(1))+'¢.';
 }
