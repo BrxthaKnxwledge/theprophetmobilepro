@@ -153,7 +153,22 @@
     });
   }
 
+  // PWA shortcut deep links: ?view=quick|record|chart (manifest shortcuts).
+  function handleViewParam() {
+    try {
+      var v = new URLSearchParams(location.search).get('view');
+      if (!v) return;
+      setTimeout(function () {
+        var sel = v === 'record' ? '[data-gfnav="record"]'
+          : v === 'chart' ? '[data-gfnav="chart"]'
+          : v === 'quick' ? '[data-mode="quick"]' : null;
+        var el = sel && document.querySelector(sel);
+        if (el) el.click();
+      }, 350);
+    } catch (e) {}
+  }
   function init() {
+    handleViewParam();
     tickRing();
     syncStickyRecord();
     wireFxToggle();
