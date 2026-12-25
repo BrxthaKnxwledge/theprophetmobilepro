@@ -1211,4 +1211,10 @@ setInterval(pollSpot,3000);setInterval(pollMarket,5000);setInterval(pollTape,150
 setInterval(pollCandles,60000);setInterval(pollExtras,60000);setInterval(pollSnapshot,300000);
 setInterval(render,1000);
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
-</script></body></html>
+</script><script src="native-bridge.js"></script>
+<!-- Optional login (App Store build only; guest mode = full access).
+     Reversible: remove these three lines to drop login entirely. -->
+<script src="vendor/supabase.js"></script>
+<script src="auth-config.js"></script>
+<script src="auth.js"></script>
+</body></html>
