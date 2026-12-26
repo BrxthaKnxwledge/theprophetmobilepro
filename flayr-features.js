@@ -144,13 +144,28 @@
       'Support: ' + support + ' · ' + discord));
   }
 
-  /* ---- Public record rendering (snapshot + already-rendered DOM) ---- */
-  var snap = null;
+  /* ---- Public record rendering (LIVE record feed first, snapshot
+     fallback). Bug fixed 2026-12-25: this card used to read only the
+     static snapshot.json, so the ledger froze at snapshot time while
+     the record strip (live feed) kept updating. Same RECORD_URL the
+     main app polls; snapshot only if the live feed is unreachable. ---- */
+  var snap = null, snapLive = false;
+  var RECORD_URL = window.PROPHET_RECORD_URL ||
+    'https://prophet-record.marquezmcd1.workers.dev/record';
   function loadSnap() {
-    fetch('snapshot.json?t=' + Date.now(), { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
-      .then(function (d) { snap = d; renderPublic(); })
-      .catch(function () { renderPublic(); });
+    fetch(RECORD_URL + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        if (!d || !d.record || d.record.right == null) throw new Error('bad record');
+        snap = d; snapLive = true; renderPublic();
+      })
+      .catch(function () {
+        if (snapLive) { renderPublic(); return; } /* keep last good live */
+        fetch('snapshot.json?t=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { return r.json(); })
+          .then(function (d) { snap = d; renderPublic(); })
+          .catch(function () { renderPublic(); });
+      });
   }
   function sessionRows() {
     try {
@@ -228,7 +243,11 @@
     var rows = feedRows();
     var sourceNote;
     if (rows) {
-      sourceNote = 'Source: public record feed/snapshot recent calls, newest first. Backend ledger governs.';
+      sourceNote = 'Source: ' + (snapLive
+        ? 'live public record feed, auto-updating every 15s while open' +
+          (snap.generated_at ? ' (feed ' + new Date(snap.generated_at).toLocaleTimeString() + ')' : '')
+        : 'public snapshot recent calls (live feed unreachable right now)') +
+        ', newest first. Backend ledger governs.';
     } else {
       rows = [];
       var prev = parsePrevious(r.previous_window || text('recPrev'));
@@ -243,14 +262,15 @@
         });
       });
       if (prev) rows.push(prev);
-      sourceNote = 'Source: public snapshot previous settled window' +
-        (snap && snap.generated_at ? ' (snapshot ' + new Date(snap.generated_at).toLocaleString() + ')' : '') +
+      sourceNote = 'Source: ' + (snapLive ? 'live record feed' : 'public snapshot') +
+        ' previous settled window' +
+        (snap && snap.generated_at ? ' (' + new Date(snap.generated_at).toLocaleString() + ')' : '') +
         ' plus windows opened on this device (manual grading, labeled in Journal). ' +
-        'Full per-window ledger rows arrive with the live record feed — not invented here. Backend ledger governs.';
+        'Per-window rows publish with the record feed — not invented here. Backend ledger governs.';
     }
     var body = $('flLedgerBody');
     if (body) {
-      body.innerHTML = rows.length ? rows.map(function (row) {
+      var ledgerHtml = rows.length ? rows.map(function (row) {
         return '<tr><td>' + esc(row.window) + (row.device ? ' <span class="mut">(device)</span>' : '') +
           '</td><td>' + esc(row.call) + '</td><td>' +
           (row.entry != null && isFinite(row.entry) ? Number(row.entry).toFixed(1) + '¢' : '—') +
@@ -258,6 +278,8 @@
           (row.settled ? ' <span class="mut">settled ' + esc(row.settled) + '</span>' : '') +
           '</td></tr>';
       }).join('') : '<tr><td colspan="4">No ledger rows in the public snapshot yet — record above is still public; nothing is guessed.</td></tr>';
+      /* Only touch DOM on change so the 2s tick doesn't reset ledger scroll. */
+      if (body._flHtml !== ledgerHtml) { body.innerHTML = ledgerHtml; body._flHtml = ledgerHtml; }
     }
     var ln = $('flLedgerNote');
     if (ln) ln.textContent = sourceNote +
@@ -294,7 +316,7 @@
       card.classList.remove('paper');
       if (title) title.textContent = '⏭ Skipped — NO TRADE this window' +
         (lastCall.windowLabel ? ' · ' + lastCall.windowLabel : '');
-      var why = text('why').split('\n').filter(function (l) { return /^FAIL/.test(l); })
+      var why = text('spChecks').split('\n').filter(function (l) { return /^FAIL/.test(l); })
         .slice(0, 3).join(' · ');
       if (reason) reason.textContent = (text('spReason') || 'Price/gates fail — direction is still graded.') +
         (why ? ' Failed: ' + why : '') +
@@ -304,7 +326,7 @@
       if (title) title.textContent = '✓ Not skipped — ' + rec +
         (lastCall.windowLabel ? ' · ' + lastCall.windowLabel : '');
       if (reason) reason.textContent = text('spReason') ||
-        'All gates pass at this price — paper only, nothing is placed.';
+        'All three paper parameters pass — paper only, nothing is placed.';
     }
     if (feed) feed.textContent = 'Feed updated: ' +
       (lastCall && lastCall.updatedAt
@@ -316,9 +338,8 @@
 
   function tick() { renderPublic(); renderSkip(); }
   document.addEventListener('prophet:tier', tick);
-  setInterval(function(){if(!document.hidden)tick();},1000);
-  document.addEventListener('visibilitychange',function(){if(!document.hidden){tick();loadSnap();}});
-  setInterval(function(){if(!document.hidden)loadSnap();},60000);
+  setInterval(tick, 2000);
+  setInterval(function(){if(!document.hidden)loadSnap();},15000);
   loadSnap(); tick();
   window.ProphetFlayrFeatures = {
     tick: tick, applyUiVariant: applyUiVariant,
