@@ -156,7 +156,7 @@
     }).join('') + '<span class="mut">Rows are not independent evidence.</span>';
   }
 
-  /* 1/6/7 · Public record: LIVE feed first, snapshot fallback only.
+  /* 1/6/7 · Public record: Server settlement record (canonical) LIVE feed first, archive snapshot secondary fallback only.
      Journal + calibration read whichever source answered, labeled. */
   var snap = null, snapLive = false;
   var RECORD_URL = window.PROPHET_RECORD_URL ||

@@ -118,7 +118,7 @@
     '<div class="flLedgerWrap"><table class="flLedger" aria-label="Calls ledger">' +
     '<thead><tr><th>Window</th><th>Call</th><th>Entry</th><th>Result</th></tr></thead>' +
     '<tbody id="flLedgerBody"><tr><td colspan="4">Ledger loading…</td></tr></tbody></table></div>' +
-    '<div class="small mut" id="flLedgerNote">Backend ledger governs. Entry = ask on the called side when recorded; “—” means not in the public snapshot/feed, never invented.</div>');
+    '<div class="small mut" id="flLedgerNote">Server settlement ledger (canonical) governs. Entry = ask on the called side when recorded; “—” means not in the public snapshot/feed, never invented.</div>');
   var journalHead = null;
   document.querySelectorAll('#sec-record ~ .card h2').forEach(function (h) {
     if (/Journal/.test(h.textContent)) journalHead = h;
@@ -185,7 +185,7 @@
     };
   }
   function feedRows() {
-    /* Future live record feed may carry recent_calls/calls/journal rows;
+    /* Future server settlement record feed (canonical) may carry recent_calls/calls/journal rows;
        render them if present, newest first. Absent = snapshot + device. */
     var src = snap || {};
     var rows = src.recent_calls || src.calls || src.journal ||
@@ -247,10 +247,10 @@
     var sourceNote;
     if (rows) {
       sourceNote = 'Source: ' + (snapLive
-        ? 'live public record feed, auto-updating every 15s while open' +
+        ? 'server settlement record feed (canonical), auto-updating every 15s while open' +
           (snap.generated_at ? ' (feed ' + new Date(snap.generated_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}) + ')' : '')
-        : 'public snapshot recent calls (live feed unreachable right now)') +
-        ', newest first. Backend ledger governs.';
+        : 'archive snapshot recent calls (secondary; live feed unreachable right now)') +
+        ', newest first. Server settlement ledger (canonical) governs.';
     } else {
       rows = [];
       var prev = parsePrevious((window.ProphetLocalTime ? ProphetLocalTime.previousWindowText(r) : r.previous_window) || text('recPrev'));
@@ -265,11 +265,11 @@
         });
       });
       if (prev) rows.push(prev);
-      sourceNote = 'Source: ' + (snapLive ? 'live record feed' : 'public snapshot') +
+      sourceNote = 'Source: ' + (snapLive ? 'server settlement record feed (canonical)' : 'archive snapshot (secondary)') +
         ' previous settled window' +
         (snap && snap.generated_at ? ' (' + new Date(snap.generated_at).toLocaleString([], {hour12:true}) + ')' : '') +
         ' plus windows opened on this device (manual grading, labeled in Journal). ' +
-        'Per-window rows publish with the record feed — not invented here. Backend ledger governs.';
+        'Per-window rows publish with the record feed — not invented here. Server settlement ledger (canonical) governs.';
     }
     var body = $('flLedgerBody');
     if (body) {

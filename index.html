@@ -282,7 +282,7 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
 <div class="paperBanner">⚠ PAPER MODE — paper only · no orders · no real-money trading · no guaranteed calls</div>
 <div class="sub" id="freshness">Loading feeds…</div>
 </header>
-<div class="stickyRecord"><span>✦ Record</span><b id="stickyRecordVal">snapshot loading…</b></div>
+<div class="stickyRecord"><span>✦ Server settlement record</span><b id="stickyRecordVal">server record loading…</b></div>
 
 <!-- QUICK CALL -->
 <div class="card" id="quickCard">
@@ -348,10 +348,10 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
   <div class="row"><span>Yes / No odds</span><b><span class="good" id="centUp">—</span> / <span class="bad" id="centDown">—</span></b></div>
   <div class="small mut">Estimate is a BRTI approximation, never grading. Settlement = official CF Benchmarks settlement.</div>
  </div>
- <div class="row"><span>Record</span><b id="spRecordStrip">snapshot loading…</b></div>
- <div class="row"><span>$5 book (paper)</span><b id="topBook5">snapshot loading…</b></div>
- <div class="row"><span>Lifetime record</span><b id="topRecord">—</b></div>
- <div class="row"><span>Record freshness</span><b id="recordFresh">snapshot loading…</b></div>
+ <div class="row"><span>Server settlement record (canonical)</span><b id="spRecordStrip">server record loading…</b></div>
+ <div class="row"><span>$5 book (paper)</span><b id="topBook5">server record loading…</b></div>
+ <div class="row"><span>Server settlement record · lifetime</span><b id="topRecord">—</b></div>
+ <div class="row"><span>Record freshness</span><b id="recordFresh">server record loading…</b></div>
  <button class="act" data-goto="full">Why? Show the checks, charts &amp; ledger → Full</button>
 </div>
 
@@ -450,9 +450,9 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
   <div class="small mut">Clusters, not indicators — correlated signals counted once. Separate from price: beating the market price is the bar, not just being right.</div>
   <h3 id="whyTitle">Why</h3><div id="why" class="check"></div></div>
  <div class="card"><div class="mlHead"><h2>5 · Prophecies Fulfilled</h2><span class="sub">historical · settled records don't tick</span></div>
-  <div class="sub" id="snapTime">Snapshot loading…</div>
+  <div class="sub" id="snapTime">Server settlement record loading…</div>
   <div class="mlTiles3">
-   <div class="tile"><div class="lab">OVERALL RECORD</div><div class="val" id="recRecord" style="font-size:17px">—</div><div class="note">graded windows, lifetime</div></div>
+   <div class="tile"><div class="lab">SERVER SETTLEMENT RECORD</div><div class="val" id="recRecord" style="font-size:17px">—</div><div class="note">canonical lifetime ledger · always updating</div></div>
    <div class="tile"><div class="lab">$5 BOOK OVERALL</div><div class="val" id="book5" style="font-size:13px">—</div><div class="note">every call, paper</div></div>
    <div class="tile"><div class="lab">PREDICTION EVIDENCE</div><div class="val" id="recEvidence" style="font-size:15px">—</div><div class="note">distinct graded windows</div></div>
    <div class="tile"><div class="lab">BRIER / ECE</div><div class="val" id="recBrier" style="font-size:15px">—</div><div class="note">calibration, lower is better</div></div>
@@ -460,9 +460,9 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
    <div class="tile"><div class="lab">SHADOW EV+ BOOK</div><div class="val" id="mlShadowBook">—</div><div class="note">prospective paper research only</div></div>
    <div class="tile"><div class="lab">PREVIOUS WINDOW</div><div class="val" id="recPrev" style="font-size:12px">—</div><div class="note">official settlement grades</div></div>
    <div class="tile"><div class="lab">MODEL</div><div class="val" id="mlModelVer">v1.4.1 frozen</div><div class="note">observation phase, no tweaks</div></div>
-   <div class="tile"><div class="lab">RECORD SOURCE</div><div class="val" id="mlRecordSrc" style="font-size:13px">snapshot</div><div class="note">backend ledger governs</div></div>
+   <div class="tile"><div class="lab">RECORD SOURCE</div><div class="val" id="mlRecordSrc" style="font-size:13px">snapshot</div><div class="note">server settlement ledger governs</div></div>
   </div>
-  <div class="small mut">Prediction ≠ purchase. Overall record counts every graded window; the $5 book is paper sizing on every call, disciplined is gates-passed only — three separate scoreboards, never blended.</div>
+  <div class="small mut">Prediction ≠ purchase. Headline is the server settlement record (canonical lifetime ledger, always updating); any archive snapshot/subset is secondary and never merged into it. It counts every graded window; the $5 book is paper sizing on every call, disciplined is gates-passed only — three separate scoreboards, never blended.</div>
   <button class="act" data-goto="full">Show full detail — tickers, charts, ledger →</button>
  </div>
 </div>
@@ -1358,7 +1358,7 @@ function renderRecordStrip(){
  const set=(id,v)=>{const el=$(id);if(el)el.textContent=v;};
  set('topRecord',r.right+'R/'+r.wrong+'W ('+r.win_pct+'%) · evidence '+r.evidence_windows);
  set('topBook5',b.wins+'W–'+b.losses+'L · '+(b.pnl_usd>=0?'+':'')+'$'+Number(b.pnl_usd).toFixed(2)+' · ROI '+b.roi_on_spent_pct+'% · '+b.pending_trades+' pending');
- set('recordFresh',(live?'live · updated ':'snapshot · updated ')+hhmmss+(stale?' · STALE':''));
+ set('recordFresh',(live?'live · canonical · updated ':'archive snapshot (secondary) · updated ')+hhmmss+(stale?' · STALE':''));
  set('recRecord',r.right+'R/'+r.wrong+'W ('+r.win_pct+'%)');
  set('recEvidence',r.evidence_windows+' graded windows');
  set('recBrier',(r.brier??'—')+' / '+(r.ece??'—'));
@@ -1603,25 +1603,25 @@ function renderTape(flow){
   ' · imbalance '+(agg.imbalance>=0?'+':'')+agg.imbalance.toFixed(3)+' · venues: '+(agg.exchanges||[]).join(', ');
 }
 function renderSnapshot(){
- // Live record feed wins everywhere it carries data; the static
- // snapshot.json is fallback ONLY (it froze at generation time and
+ // Server settlement record (canonical) live feed wins everywhere;
+ // static snapshot.json is a secondary archive fallback ONLY (it froze at generation time and
  // used to overwrite live record/book values every 60s poll).
  const live=S.liveRecord, s=live||S.snapshot;
  if(!s){$('snapTime').textContent='Record unavailable — not shown rather than guessed.';
   $('gateBrier').textContent='record unavailable — bar not shown rather than guessed';
   $('gateEv').textContent='record unavailable';return;}
  const ageMin=Math.max(0,(Date.now()-new Date(s.generated_at))/60000);
- $('snapTime').textContent=(live?'Live record feed ':'Snapshot ')+localDateTime(s.generated_at)+' ('+ageMin.toFixed(0)+' min old'+(ageMin>30?', STALE':'')+') · backend ledger is source of truth';
+ $('snapTime').textContent=(live?'Server settlement record · live feed ':'Archive snapshot (secondary, not canonical) ')+localDateTime(s.generated_at)+' ('+ageMin.toFixed(0)+' min old'+(ageMin>30?', STALE':'')+') · server settlement ledger is canonical source of truth';
  const r=s.record||{};
  $('recRecord').textContent=r.right+'R/'+r.wrong+'W ('+r.win_pct+'%)';
  $('recEvidence').textContent=r.evidence_windows+' graded windows';
  $('recBrier').textContent=(r.brier??'—')+' / '+(r.ece??'—');
  $('recPrev').textContent=previousWindowText(r);
  const rcn=$('recentCallsNote');
- if(rcn)rcn.textContent='WIN/LOSS here is your manual grading on this device, not official settlement. Backend ledger is source of truth. '+(live?'Live feed':'Snapshot')+' previous settled window (as of '+localDateTime(s.generated_at)+(ageMin>30?', STALE — not live':'')+'): '+previousWindowText(r)+'.';
+ if(rcn)rcn.textContent='WIN/LOSS here is your manual grading on this device, not official settlement. Server settlement ledger is canonical source of truth. '+(live?'Server settlement live feed':'Archive snapshot (secondary)')+' previous settled window (as of '+localDateTime(s.generated_at)+(ageMin>30?', STALE — not live':'')+'): '+previousWindowText(r)+'.';
  const b=s.five_dollar_book||{};
  $('book5').textContent=b.wins+'W–'+b.losses+'L · '+(b.pnl_usd>=0?'+':'')+'$'+Number(b.pnl_usd).toFixed(2)+' · ROI '+b.roi_on_spent_pct+'% · '+b.pending_trades+' pending';
- const tb=$('topBook5');if(tb)tb.textContent=$('book5').textContent+(live?'':' · snapshot '+ageMin.toFixed(0)+'m old');
+ const tb=$('topBook5');if(tb)tb.textContent=$('book5').textContent+(live?'':' · archive snapshot (secondary) '+ageMin.toFixed(0)+'m old');
  const tr=$('topRecord');if(tr)tr.textContent=r.right+'R/'+r.wrong+'W ('+r.win_pct+'%) · evidence '+r.evidence_windows;
  const d=s.disciplined_book||{};
  $('bookDisc').textContent=d.trades?d.wins+'W–'+d.losses+'L · '+(d.pnl_usd>=0?'+':'')+'$'+Number(d.pnl_usd).toFixed(2):'—';
