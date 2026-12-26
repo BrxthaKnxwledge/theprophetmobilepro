@@ -1091,6 +1091,15 @@ const SESSION_STATS={"overall":{"n":35040,"up_rate":0.495662,"median_abs_move_pc
 const $=id=>document.getElementById(id);
 const fmt$=v=>v==null||isNaN(v)?'—':'$'+Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const PROXY='https://prophet-kalshi-proxy.marquezmcd1.workers.dev';
+/* Display times: always the viewer's own timezone, 12-hour AM/PM —
+   never army time, never a fixed ET label. Internal model session
+   math (etNow) stays ET; only what is shown converts. */
+const localTime=(d,sec)=>new Date(d).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',...(sec?{second:'2-digit'}:{}),hour12:true});
+const localDateTime=d=>new Date(d).toLocaleString([],{hour12:true});
+const localTz=()=>{try{const p=new Intl.DateTimeFormat([],{timeZoneName:'short'}).formatToParts(new Date()).find(x=>x.type==='timeZoneName');return p?p.value:'';}catch(e){return '';}};
+const localWindowRange=openAt=>{const o=new Date(openAt);if(isNaN(o))return null;return localTime(o)+' – '+localTime(new Date(o.getTime()+900000))+' '+localTz();};
+const previousWindowText=r=>{if(!r||!r.previous_window)return '—';const range=r.previous_window_open_at?localWindowRange(r.previous_window_open_at):null;return range?r.previous_window.replace(/^\d{1,2}:\d{2}-\d{1,2}:\d{2}\s*[AP]M/i,range):r.previous_window;};
+window.ProphetLocalTime={localTime,localDateTime,localTz,localWindowRange,previousWindowText};
 const dispName=n=>({'Kalshi book':'Market book','Kalshi taker flow':'Market taker flow'}[n]||n); // display rename only; frozen model labels unchanged
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
@@ -1288,7 +1297,7 @@ function renderRecordStrip(){
  const r=src.record||{}, b=src.five_dollar_book||{}, d=src.disciplined_book||{};
  const gen=src.generated_at?new Date(src.generated_at):null;
  const ageS=gen?Math.max(0,(Date.now()-gen)/1000):null;
- const hhmmss=gen?gen.toLocaleTimeString([],{hour12:false}):'—';
+ const hhmmss=gen?localTime(gen,true)+' '+localTz():'—';
  const stale=!live||(ageS!=null&&ageS>1800);
  const set=(id,v)=>{const el=$(id);if(el)el.textContent=v;};
  set('topRecord',r.right+'R/'+r.wrong+'W ('+r.win_pct+'%) · evidence '+r.evidence_windows);
@@ -1297,7 +1306,7 @@ function renderRecordStrip(){
  set('recRecord',r.right+'R/'+r.wrong+'W ('+r.win_pct+'%)');
  set('recEvidence',r.evidence_windows+' graded windows');
  set('recBrier',(r.brier??'—')+' / '+(r.ece??'—'));
- if(r.previous_window)set('recPrev',r.previous_window);
+ if(r.previous_window)set('recPrev',previousWindowText(r));
  set('book5',b.wins+'W–'+b.losses+'L · '+(b.pnl_usd>=0?'+':'')+'$'+Number(b.pnl_usd).toFixed(2)+' · ROI '+b.roi_on_spent_pct+'% · '+b.pending_trades+' pending');
  if(d.trades)set('bookDisc',d.wins+'W–'+d.losses+'L · '+(d.pnl_usd>=0?'+':'')+'$'+Number(d.pnl_usd).toFixed(2));
  set('gateBrier',r.brier!=null?Number(r.brier).toFixed(4)+' (evidence '+(r.evidence_windows??'—')+' windows)':'—');
@@ -1327,7 +1336,7 @@ function applyTierGate(){
    if(el.id&&el.children.length===0)el.textContent='🔒 Pro';}}));
  const qc=$('quickCard'); if(qc)qc.classList.toggle('freeTier',!pro);
  if(!pro){
-  const src=S.liveRecord||S.snapshot, prev=src&&src.record&&src.record.previous_window;
+  const src=S.liveRecord||S.snapshot, prev=src&&src.record?previousWindowText(src.record):null;
   const d=$('delayedPrev');
   if(d)d.textContent=prev?('Previous window: '+prev):'Previous graded window unavailable right now — record below is still public; nothing is guessed.';
   const wl=$('windowLabel'); if(wl)wl.textContent='delayed (free) — live window is Pro';
@@ -1421,7 +1430,7 @@ function render(){
  tripleGateDisplay(r,market);
  S.lastResult={r,market,ctx,flow,session};
  const p=r.prediction,jobs=r.three_jobs;
- $('windowLabel').textContent=open.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' – '+close.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ $('windowLabel').textContent=localTime(open)+' – '+localTime(close)+' '+localTz();
  $('leftLabel').textContent=Math.floor(mins)+':'+String(Math.floor((mins%1)*60)).padStart(2,'0');
  $('decision').textContent=jobs.final_recommendation;
  $('decision').className='decision '+(jobs.final_recommendation.startsWith('PAPER')?'paper':'notrade');
@@ -1486,7 +1495,7 @@ function recordReading(m,r,market,flow,mins){
  for(const cp of[1,3,5,7]){if(elapsed>=cp&&elapsed<cp+1&&!S.checkpoints[ticker][cp]){
   S.checkpoints[ticker][cp]={up:r.prediction.up_pct,call:r.prediction.direction,conf:r.prediction.confidence_pct};
   if(cp===1&&!S.session.find(s=>s.ticker===ticker)){
-   S.session.push({ticker,window:$('windowLabel').textContent,call:r.prediction.direction,
+   S.session.push({ticker,window:$('windowLabel').textContent,openAt:open.getTime(),call:r.prediction.direction,
     conf:r.prediction.confidence_pct,up:r.prediction.up_pct,ask:(r.prediction.direction==='UP'?market.yes_ask:market.no_ask),
     decision:r.three_jobs.final_recommendation,frozenDecision:r.three_jobs.frozen_recommendation,tripleGate:!!r.three_jobs.triple_gate_passed,grade:r.signal_strength.grade,result:''});
    localStorage.setItem('prophetSession',JSON.stringify(S.session));renderSession();}}}
@@ -1546,14 +1555,14 @@ function renderSnapshot(){
   $('gateBrier').textContent='record unavailable — bar not shown rather than guessed';
   $('gateEv').textContent='record unavailable';return;}
  const ageMin=Math.max(0,(Date.now()-new Date(s.generated_at))/60000);
- $('snapTime').textContent=(live?'Live record feed ':'Snapshot ')+new Date(s.generated_at).toLocaleString()+' ('+ageMin.toFixed(0)+' min old'+(ageMin>30?', STALE':'')+') · backend ledger is source of truth';
+ $('snapTime').textContent=(live?'Live record feed ':'Snapshot ')+localDateTime(s.generated_at)+' ('+ageMin.toFixed(0)+' min old'+(ageMin>30?', STALE':'')+') · backend ledger is source of truth';
  const r=s.record||{};
  $('recRecord').textContent=r.right+'R/'+r.wrong+'W ('+r.win_pct+'%)';
  $('recEvidence').textContent=r.evidence_windows+' graded windows';
  $('recBrier').textContent=(r.brier??'—')+' / '+(r.ece??'—');
- $('recPrev').textContent=r.previous_window||'—';
+ $('recPrev').textContent=previousWindowText(r);
  const rcn=$('recentCallsNote');
- if(rcn)rcn.textContent='WIN/LOSS here is your manual grading on this device, not official settlement. Backend ledger is source of truth. '+(live?'Live feed':'Snapshot')+' previous settled window (as of '+new Date(s.generated_at).toLocaleString()+(ageMin>30?', STALE — not live':'')+'): '+(r.previous_window||'—')+'.';
+ if(rcn)rcn.textContent='WIN/LOSS here is your manual grading on this device, not official settlement. Backend ledger is source of truth. '+(live?'Live feed':'Snapshot')+' previous settled window (as of '+localDateTime(s.generated_at)+(ageMin>30?', STALE — not live':'')+'): '+previousWindowText(r)+'.';
  const b=s.five_dollar_book||{};
  $('book5').textContent=b.wins+'W–'+b.losses+'L · '+(b.pnl_usd>=0?'+':'')+'$'+Number(b.pnl_usd).toFixed(2)+' · ROI '+b.roi_on_spent_pct+'% · '+b.pending_trades+' pending';
  const tb=$('topBook5');if(tb)tb.textContent=$('book5').textContent+(live?'':' · snapshot '+ageMin.toFixed(0)+'m old');
@@ -1580,12 +1589,12 @@ function renderSession(){
  if(rc){rc.innerHTML=S.session.length?S.session.slice(-8).reverse().map(s=>{
    const badge=!s.result?'<span class="wlBadge pend">PENDING</span>'
     :(s.result===s.call?'<span class="wlBadge win">WIN</span>':'<span class="wlBadge loss">LOSS</span>');
-   return '<div class="callRow"><span><b>'+s.call+' '+Number(s.conf).toFixed(1)+'%</b> · '+s.window+
+   return '<div class="callRow"><span><b>'+s.call+' '+Number(s.conf).toFixed(1)+'%</b> · '+(s.openAt?localWindowRange(s.openAt):s.window)+
     ' · '+s.decision+' · grade '+s.grade+(s.result?' · settled '+s.result:'')+'</span>'+badge+'</div>';}).join('')
   :'No windows opened on this device yet — calls appear here while the app is open. Missed = missed, no backfill.';}
  $('sessionLog').innerHTML=S.session.slice(-12).reverse().map((s,i)=>{
   const idx=S.session.length-1-i;
-  return s.window+' '+s.call+' '+Number(s.conf).toFixed(1)+'% · '+s.decision+' · grade '+s.grade+
+  return (s.openAt?localWindowRange(s.openAt):s.window)+' '+s.call+' '+Number(s.conf).toFixed(1)+'% · '+s.decision+' · grade '+s.grade+
    ' <button class="act" onclick="gradeSession('+idx+',\'UP\')">settled UP</button>'+
    '<button class="act" onclick="gradeSession('+idx+',\'DOWN\')">settled DOWN</button>'+
    (s.result?' → '+s.result+(s.result===s.call?' (right)':' (wrong)'):'');}).join('<br>');
@@ -1797,18 +1806,18 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 <script src="learn.js"></script>
 
 
-<!-- BOT-MODES-V1: Paper/Live/Delayed/Replay/Backtest modes + quiet help link. Display only; brain/record untouched. -->
+<!-- BOT-MODES-V2: Live/Delayed/Replay/Backtest modes (Paper mode removed) + quiet help link. Display only; brain/record untouched. Paper-only honesty labels elsewhere stay. -->
 <script>
 (function(){
 "use strict";
 var CFG={"key":"prophetBotModeV1","adapter":"prophet","accent":"#8b5cf6","onAccent":"#ffffff","panelBg":"rgba(124,58,237,.10)","anchor":"header","more":"footer","extraCss":"body[data-mode=\"quick\"] .botHelp{display:none}"};
-var MODES=[["paper","Paper","Practice $5 book — the call you see, graded on paper."],
+var MODES=[
 ["live","Live","Real-time call view, updating as the window moves. Your tier still controls live access."],
 ["delayed","Delayed","Previous settled window — history, not live."],
 ["replay","Replay","Step through recorded windows on this device, newest first."],
 ["backtest","Backtest","Test simple rules on recorded graded windows only. Small samples prove little."]];
-var mode="paper"; try{mode=localStorage.getItem(CFG.key)||"paper";}catch(e){}
-if(!MODES.some(function(m){return m[0]===mode;}))mode="paper";
+var mode="live"; try{mode=localStorage.getItem(CFG.key)||"live";}catch(e){}
+if(!MODES.some(function(m){return m[0]===mode;})){mode="live";try{localStorage.setItem(CFG.key,mode);}catch(e){}}
 var replayIdx=0;
 function esc(s){return String(s==null?"—":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function askNorm(a){if(a==null||a===""||isNaN(+a))return null;var v=+a;if(v>1.5)v=v/100;return (v>0&&v<1)?v:null;}
@@ -1816,7 +1825,7 @@ function entries(){
   var out=[];
   try{
     var s=JSON.parse(localStorage.getItem("prophetSession")||"[]");
-    s.forEach(function(x){out.push({label:x.window||x.ticker||"window",side:x.call,conf:x.conf,right:x.result?(x.result===x.call):null,settled:x.result||null,ask:askNorm(x.ask),t:0,extra:(x.decision||"")+(x.grade?" \u00b7 grade "+x.grade:"")});});
+    s.forEach(function(x){out.push({label:(x.openAt&&window.ProphetLocalTime?ProphetLocalTime.localWindowRange(x.openAt):x.window)||x.ticker||"window",side:x.call,conf:x.conf,right:x.result?(x.result===x.call):null,settled:x.result||null,ask:askNorm(x.ask),t:0,extra:(x.decision||"")+(x.grade?" \u00b7 grade "+x.grade:"")});});
   }catch(e){}
   return out.sort(function(a,b){return (a.t||0)-(b.t||0);});
 }

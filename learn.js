@@ -31,7 +31,7 @@
       'A ~50% lean is a coin flip, and The Prophet labels it that way. Honest uncertainty beats fake confidence every time.'] },
     { t: 'Price discipline: ask vs max', free: 1, b: [
       'Direction and value are separate jobs. Even a strong UP call is a bad buy if the ask is too high: paying 99\u00a2 to win $1 risks 99\u00a2 to make 1\u00a2.',
-      'Max worth paying = fair value \u2212 fees \u2212 safety margin. Ask above max = NO TRADE, however strong the direction. NO TRADE does not mean no prediction \u2014 the directional call is still recorded and graded.',
+      'Max worth paying = fair value \u2212 fees \u2212 safety margin. PAPER TRADE only when all three pass: EV > 0¢, confidence ≥55% with EV > 0¢, and confidence ≥55% with ask ≤ max + 5¢; otherwise NO TRADE. The no-discipline record is kept separate. NO TRADE does not mean no prediction \u2014 the directional call is still recorded and graded.',
       'Fees matter: the taker fee is 0.07\u00b7P\u00b7(1\u2212P) per contract, biggest near 50\u00a2. Expected value (EV) after fees must clear the bar before a paper trade qualifies.'] },
     { t: 'Reading the chart: EMA stack', b: [
       'EMA 9 reacts fast, EMA 21 slower, EMA 200 is the long trend. Stacked 9 > 21 > 200 = uptrend structure; 9 < 21 < 200 = downtrend; tangled together = chop, where flips are common.',
@@ -69,14 +69,14 @@
     ['Settlement', 'The official closing determination that grades the call. Estimates never grade \u2014 only official settlement does.'],
     ['BRTI approx', 'A multi-exchange estimate of the settlement index shown for context. Labeled approx because it is not the official settlement value.'],
     ['Ask', 'The price you would pay right now for a contract, in cents. 62\u00a2 ask \u2248 market implying ~62%.'],
-    ['Max worth paying', 'The highest ask that still leaves value after fees and margin. Above it: NO TRADE.'],
+    ['Max worth paying', 'Fair value minus fees and margin. Paper gate allows ask up to max + 5¢ only when confidence ≥55% and EV > 0¢ also pass.'],
     ['Fair value', 'What a contract is worth if the model probability is right: P \u00d7 $1.'],
     ['EV (expected value)', 'Average profit per contract if the probability is right, after fees. Negative EV = paying too much.'],
     ['Edge vs market', 'Model probability minus market-implied probability, in points. Small edge + fees = no trade.'],
     ['Flip risk', 'The minority probability \u2014 the chance the other side wins. 62/38 call = 38% flip risk.'],
     ['Grade A\u2013D', 'Evidence quality behind the call: agreement, freshness, independent support. Not confidence.'],
-    ['NO TRADE', 'Direction may be clear but the price is bad or a gate failed. The call is still recorded and graded.'],
-    ['PAPER TRADE', 'Every gate passed at the recorded ask. Paper only \u2014 no order is ever placed.'],
+    ['NO TRADE', 'Direction may be clear but not all three paper parameters pass (EV > 0¢; conf ≥55% + EV > 0¢; conf ≥55% + ask ≤ max+5¢). The call is still recorded and graded.'],
+    ['PAPER TRADE', 'All three paper parameters passed at the recorded ask. Paper only \u2014 no order is ever placed.'],
     ['Gate', 'A rule a trade must pass: confidence, edge after fees, flip-risk cap, flow not strongly opposing.'],
     ['Checkpoint', 'Minute 3/5/7 confirmations and 4/11 journal marks inside a window. Not independent samples.'],
     ['Reversal Advisory', 'A separate risk layer warning when a window flips against the original. Advisory only; never rewrites the call.'],
@@ -95,7 +95,7 @@
     ['Live Tape', 'Aggregated real trades across venues. Display-only, zero model weight.'],
     ['Delta (60s)', 'Buy dollars minus sell dollars over the last minute. Who is pressing right now.'],
     ['Distance to target', 'Spot estimate minus target in dollars. Small distance + late window = flip danger.'],
-    ['Session base rate', 'How often this ET hour historically settled UP. Context inside the model, capped.'],
+    ['Session base rate', 'How often this hour historically settled UP. Shown in your own timezone, AM/PM. Context inside the model, capped.'],
     ['Frozen model', 'v1.4.1 probabilities do not change during observation. Evidence first; changes need their own gate.']
   ];
 
@@ -106,7 +106,7 @@
       why: 'Calibration: a 60% call losing 4 in 10 is the math working.' },
     { q: 'Call is UP 94% but the ask is 99.9\u00a2 and max worth paying is 90\u00a2. Correct verdict?',
       a: ['PAPER TRADE \u2014 direction is strong', 'NO TRADE \u2014 price is bad', 'Buy DOWN instead'], c: 1,
-      why: 'Direction and value are separate jobs. Ask above max = NO TRADE.' },
+      why: 'Direction and value are separate jobs. PAPER needs all three: EV > 0¢, conf ≥55%, ask ≤ max+5¢.' },
     { q: 'Flip risk on a DOWN 57% / UP 43% call is\u2026',
       a: ['57%', '43%', '14%'], c: 1, why: 'Flip risk is the minority probability.' },
     { q: 'What grades a call at the close?',

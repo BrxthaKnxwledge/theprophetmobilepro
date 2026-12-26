@@ -177,7 +177,7 @@
       ' Polls every 15s; ledger governs.';
     var jf = $('suJournalFeed');
     if (jf) {
-      var prev = snap && snap.record && snap.record.previous_window;
+      var prev = snap && snap.record && (window.ProphetLocalTime ? ProphetLocalTime.previousWindowText(snap.record) : snap.record.previous_window);
       jf.textContent = 'Journal (' + (snapLive ? 'live feed' : 'public snapshot fallback') + '): previous settled window ' +
         (prev || 'unavailable — not guessed') +
         ' · device journal above is this phone only · backend ledger is source of truth.';

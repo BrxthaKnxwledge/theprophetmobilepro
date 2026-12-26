@@ -220,7 +220,7 @@
     } else if (s.model_version) {
       set('mlModelVer', 'v' + s.model_version + ' frozen');
     }
-    var when = s.generated_at ? new Date(s.generated_at).toLocaleTimeString([], {hour12:false}) : '—';
+    var when = s.generated_at ? new Date(s.generated_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}) : '—';
     set('mlRecordSrc', src + ' · updated ' + when + ' · ledger governs');
   }
 

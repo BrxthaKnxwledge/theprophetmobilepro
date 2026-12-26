@@ -25,8 +25,16 @@
       { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   function clock(t) {
-    return new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York',
-      hour: 'numeric', minute: '2-digit' }).format(new Date(t));
+    /* Viewer's own timezone, 12-hour AM/PM — never army time / fixed ET. */
+    return new Intl.DateTimeFormat([], {
+      hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(t));
+  }
+  function tzLabel() {
+    try {
+      var p = new Intl.DateTimeFormat([], { timeZoneName: 'short' })
+        .formatToParts(new Date()).filter(function (x) { return x.type === 'timeZoneName'; })[0];
+      return p ? ' ' + p.value : '';
+    } catch (e) { return ''; }
   }
 
   /* --- Device-sampled history (rolling 15 min, while open only) ------- */
@@ -38,6 +46,7 @@
     if (spot == null || spot <= 0) return;
     var now = Date.now();
     var last = hist[hist.length - 1];
+    if (last && now - lastPush < 3000 && spot === last.spot) return;
     if (now - lastPush < 1000) return;
     lastPush = now;
     var rsi = num(text('rsi'));
@@ -84,7 +93,7 @@
     var t0 = hist[0].t, t1 = hist[hist.length - 1].t;
     label(c, clock(t0), padL, H - 6);
     label(c, clock((t0 + t1) / 2), W / 2, H - 6, AXIS, 'center');
-    label(c, clock(t1) + ' ET', W - padR, H - 6, AXIS, 'right');
+    label(c, clock(t1) + tzLabel(), W - padR, H - 6, AXIS, 'right');
   }
   function collecting(c, W, H, what) {
     label(c, 'Collecting ' + what + ' while open — no backfill…', 16, H / 2 + 6);
@@ -279,10 +288,7 @@
   function init() {
     if (!$('gcPrice')) return;
     tick();
-    setInterval(function () { if (!document.hidden) tick(); }, 1000);
-    document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) tick(); // instant resume, no frozen canvas
-    });
+    setInterval(tick, 1000);
   }
   document.addEventListener('prophet:tier', tick);
   if (document.readyState === 'loading') {

@@ -199,7 +199,9 @@
         ? (String(r.settled).toUpperCase() === String(r.call).toUpperCase() ? 'WIN' : 'LOSS')
         : 'PENDING');
       return {
-        window: r.window || r.window_label || r.ticker || '—',
+        window: (r.window_open_at && window.ProphetLocalTime
+          ? ProphetLocalTime.localWindowRange(r.window_open_at)
+          : r.window || r.window_label || r.ticker || '—'),
         call: (r.call || r.direction || '—') +
           (r.confidence_pct != null ? ' ' + Number(r.confidence_pct).toFixed(1) + '%' : ''),
         entry: entry, result: String(result).toUpperCase(), settled: r.settled || ''
@@ -245,12 +247,12 @@
     if (rows) {
       sourceNote = 'Source: ' + (snapLive
         ? 'live public record feed, auto-updating every 15s while open' +
-          (snap.generated_at ? ' (feed ' + new Date(snap.generated_at).toLocaleTimeString() + ')' : '')
+          (snap.generated_at ? ' (feed ' + new Date(snap.generated_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}) + ')' : '')
         : 'public snapshot recent calls (live feed unreachable right now)') +
         ', newest first. Backend ledger governs.';
     } else {
       rows = [];
-      var prev = parsePrevious(r.previous_window || text('recPrev'));
+      var prev = parsePrevious((window.ProphetLocalTime ? ProphetLocalTime.previousWindowText(r) : r.previous_window) || text('recPrev'));
       sessionRows().slice().reverse().forEach(function (s) {
         rows.push({
           window: s.window || s.ticker || '—',
@@ -264,7 +266,7 @@
       if (prev) rows.push(prev);
       sourceNote = 'Source: ' + (snapLive ? 'live record feed' : 'public snapshot') +
         ' previous settled window' +
-        (snap && snap.generated_at ? ' (' + new Date(snap.generated_at).toLocaleString() + ')' : '') +
+        (snap && snap.generated_at ? ' (' + new Date(snap.generated_at).toLocaleString([], {hour12:true}) + ')' : '') +
         ' plus windows opened on this device (manual grading, labeled in Journal). ' +
         'Per-window rows publish with the record feed — not invented here. Backend ledger governs.';
     }
@@ -330,7 +332,7 @@
     }
     if (feed) feed.textContent = 'Feed updated: ' +
       (lastCall && lastCall.updatedAt
-        ? new Date(lastCall.updatedAt * 1000).toLocaleTimeString()
+        ? new Date(lastCall.updatedAt * 1000).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true})
         : '—') +
       ' · ' + (text('freshness') || 'freshness checking…') +
       ' · record ' + (text('recordFresh') || 'checking…');

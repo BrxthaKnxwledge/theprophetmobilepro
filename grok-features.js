@@ -24,10 +24,10 @@
     if (yes == null || no == null || yes <= 0 || no <= 0) return;
     var key = Math.floor(Date.now() / 900000); // 15-min window
     if (key !== histKey) { hist = []; histKey = key; }
-    if (Date.now() - lastPush < 1000) return;
+    if (Date.now() - lastPush < 4000) return;
     lastPush = Date.now();
     hist.push({ t: Date.now(), yes: yes, no: no });
-    if (hist.length > 960) hist.shift();
+    if (hist.length > 240) hist.shift();
   }
   function drawContract() {
     var cv = $('gfContractChart');
@@ -158,11 +158,18 @@
       }).formatToParts(new Date());
       var hour = parseInt(parts.filter(function (p) { return p.type === 'hour'; })[0].value, 10) % 24;
       var cell = SESSION_STATS.by_hour[String(hour)];
+      /* Display the ET session hour in the viewer's own timezone, AM/PM.
+         Internal cell lookup above stays ET (frozen model context). */
+      var etMinute = parseInt(new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/New_York', minute: 'numeric'
+      }).format(new Date()), 10) || 0;
+      var hourStartLocal = new Date(Date.now() - etMinute * 60000)
+        .toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
       var overall = SESSION_STATS.overall;
       if (!cell || !cell.n) throw 0;
       var sess = (typeof HOUR_SESSION !== 'undefined' && HOUR_SESSION[hour]) || 'session';
-      el.textContent = 'Session base rate: ' + sess + ' · this ET hour (' +
-        String(hour).padStart(2, '0') + ':00) historically UP ' +
+      el.textContent = 'Session base rate: ' + sess + ' · this hour (' +
+        hourStartLocal + ' your time) historically UP ' +
         (cell.up_rate * 100).toFixed(1) + '% of windows (n=' +
         cell.n.toLocaleString() + '; all hours ' +
         (overall.up_rate * 100).toFixed(1) + '%, n=' +
@@ -172,15 +179,15 @@
     }
   }
 
-  /* --- 8. Bottom nav: Call · Chart · Learn · Record · More ----------
-     Call=Quick top · Chart=Full §2 market · Learn=learn.js view ·
-     Record=Full §3 (public) · More=More mode. Density pills stay. */
+  /* --- 8. Bottom nav shortcuts into existing Space sections ------------
+     Call=Quick top · Record=Full §3 (public) ·
+     Chart=Full §2 market charts · More=More mode. Density pills stay. */
   var activeNav = 'call';
   function paintNav() {
     document.querySelectorAll('#gfBottomNav button').forEach(function (b) {
       var on = b.dataset.gfnav === activeNav;
       b.classList.toggle('on', on);
-      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      b.setAttribute('aria-current', on ? 'page' : 'false');
     });
   }
   function setMode(mode) {
@@ -217,7 +224,6 @@
       else if (activeNav === 'chart') goSection('sec-market');
     });
     // Density pills used directly -> keep nav active state honest.
-    var vf = $('viewFull'); if (vf) vf.addEventListener('click', function () { activeNav = ''; paintNav(); });
     [['viewQuick', 'call'], ['viewMore', 'more']].forEach(function (pair) {
       var btn = $(pair[0]);
       if (btn) btn.addEventListener('click', function () {
@@ -254,11 +260,8 @@
     wireNav();
     renderSessionBase(); // historical stats, same on both tiers (in-model)
     tick();
-    setInterval(function () { if (!document.hidden) tick(); }, 1000);
-    document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) tick();
-    });
-    setInterval(renderSessionBase, 60000);
+    setInterval(tick, 1000);
+    setInterval(function(){if(!document.hidden)renderSessionBase();},1000);
   }
   document.addEventListener('prophet:tier', function () {
     if (!isPro()) clearLive(); else tick();
