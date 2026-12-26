@@ -23,8 +23,12 @@
      verified dates — nothing is guessed. Zero model weight. */
   var banner = mk('div', 'suRelease', 'badbox');
   banner.style.display = 'none';
-  var density = document.querySelector('.density');
-  if (density && density.parentNode) density.parentNode.insertBefore(banner, density);
+  // Density pills live in the gear Settings sheet now; the release
+  // heads-up must stay visible in the header, after the paper banner.
+  var bannerAnchor = document.querySelector('header .paperBanner') || $('freshness');
+  if (bannerAnchor && bannerAnchor.parentNode) {
+    bannerAnchor.parentNode.insertBefore(banner, bannerAnchor.nextSibling);
+  }
   function renderRelease() {
     var list = (window.PROPHET_RELEASES || []).filter(function (r) {
       return r && r.name && r.atISO && new Date(r.atISO) > new Date();

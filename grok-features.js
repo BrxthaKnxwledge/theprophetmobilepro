@@ -179,15 +179,19 @@
     }
   }
 
-  /* --- 8. Bottom nav shortcuts into existing Space sections ------------
-     Call=Quick top · Record=Full §3 (public) ·
-     Chart=Full §2 market charts · More=More mode. Density pills stay. */
+  /* --- 8. Menu-sheet tab shortcuts into existing Space sections -------
+     Call=Quick top · Chart=Full §2 market charts · Learn=learn.js ·
+     Record=Full §3 (public) · More=More mode. The tabs are the same
+     #gfBottomNav data-gfnav buttons, now inside the floating Menu
+     sheet (nav-sheets.js owns open/close); density pills live in the
+     gear Settings sheet. */
   var activeNav = 'call';
   function paintNav() {
     document.querySelectorAll('#gfBottomNav button').forEach(function (b) {
       var on = b.dataset.gfnav === activeNav;
       b.classList.toggle('on', on);
-      b.setAttribute('aria-current', on ? 'page' : 'false');
+      if (on) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
     });
   }
   function setMode(mode) {

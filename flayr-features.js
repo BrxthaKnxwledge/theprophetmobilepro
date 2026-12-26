@@ -58,7 +58,8 @@
     'body[data-ui="black"] header{background:linear-gradient(165deg,rgba(24,16,38,.85),rgba(0,0,0,.6));border-color:rgba(167,139,250,.18)}',
     'body[data-ui="black"] .card{background:linear-gradient(160deg,rgba(16,12,24,.94),rgba(5,4,8,.94));box-shadow:0 16px 40px rgba(0,0,0,.65)}',
     'body[data-ui="black"] h1,body[data-ui="black"] .headTitles h1{text-shadow:0 0 14px rgba(124,58,237,.35)}',
-    'body[data-ui="black"] #gfBottomNav{background:rgba(5,4,8,.94);border-color:rgba(167,139,250,.28)}',
+    'body[data-ui="black"] #prophetMenuBtn{background:rgba(5,4,8,.94);border-color:rgba(167,139,250,.28)}',
+    'body[data-ui="black"] .prophetSheet{background:linear-gradient(165deg,rgba(16,12,24,.97),rgba(5,4,8,.98));border-color:rgba(167,139,250,.28)}',
     'body[data-ui="black"] .flLedger th{background:rgba(8,6,12,.97)}',
     'body[data-ui="black"] .stickyRecord{background:rgba(5,4,8,.94)}'
   ].join('\n'));

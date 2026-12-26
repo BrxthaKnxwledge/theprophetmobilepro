@@ -134,8 +134,8 @@
   /* ---------------- Styles (current app style) ---------------------- */
   var CSS = '#learnView{display:none}' +
     'body.learn-open #learnView{display:block}' +
-    'body.learn-open>*:not(header):not(#learnView):not(#gfBottomNav):not(footer):not(#prophet-paywall){display:none!important}' +
-    'body.learn-open header .density,body.learn-open #freshness{display:none!important}' +
+    'body.learn-open>*:not(header):not(#learnView):not(#prophetMenuBtn):not(#prophetMenuOverlay):not(#prophetSettingsOverlay):not(footer):not(#prophet-paywall){display:none!important}' +
+    'body.learn-open #freshness{display:none!important}' +
     '.lnChips{display:flex;gap:6px;overflow-x:auto;padding:6px 0}' +
     '.lnChips button{flex:none;background:rgba(0,0,0,.3);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:12px;font-weight:800;font-family:inherit}' +
     '.lnChips button.on{background:var(--acc);color:#fff}' +
@@ -328,7 +328,8 @@
     view.id = 'learnView';
     view.setAttribute('aria-label', 'Learn');
     var nav = $('gfBottomNav');
-    if (nav && nav.parentNode) nav.parentNode.insertBefore(view, nav);
+    var menuBtn = $('prophetMenuBtn');
+    if (menuBtn && menuBtn.parentNode) menuBtn.parentNode.insertBefore(view, menuBtn);
     else document.body.appendChild(view);
 
     if (nav) nav.addEventListener('click', function (e) {

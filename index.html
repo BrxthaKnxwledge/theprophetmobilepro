@@ -153,10 +153,35 @@ body{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
 #gfDistMarker{position:absolute;left:calc(50% - 2px);top:0;bottom:0;width:4px;background:#d8b4fe;transition:left .6s ease}
 .gfAgreeBar{height:10px;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:rgba(0,0,0,.4);margin:6px 0}
 .gfAgreeBar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#d8b4fe)}
-#gfBottomNav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:9000;display:flex;gap:2px;max-width:calc(100vw - 16px);background:rgba(19,8,42,.92);border:1px solid rgba(167,139,250,.5);border-radius:999px;padding:6px;backdrop-filter:blur(14px);box-shadow:0 12px 36px rgba(0,0,0,.55)}
-#gfBottomNav button{flex:1;min-width:0;background:transparent;border:none;color:var(--mut);border-radius:999px;padding:8px 10px;font-size:12px;font-weight:800;font-family:inherit;white-space:nowrap;cursor:pointer}
-#gfBottomNav button.on{background:var(--acc);color:#fff;box-shadow:0 0 16px rgba(124,58,237,.7)}
-@media(max-width:380px){#gfBottomNav button{padding:8px 6px;font-size:11px}}
+/* Floating Menu + gear sheets (owner-approved pattern): no bottom tab
+   bar. #gfBottomNav keeps its id/data-gfnav buttons and every existing
+   handler; it now lives inside the Menu sheet as a vertical tab list. */
+#prophetMenuBtn{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:9100;min-width:104px;min-height:52px;padding:12px 20px;border-radius:999px;border:1px solid rgba(167,139,250,.65);background:rgba(19,8,42,.94);color:#fff;font-family:inherit;font-size:15px;font-weight:800;letter-spacing:.4px;cursor:pointer;backdrop-filter:blur(14px);box-shadow:0 12px 36px rgba(0,0,0,.55),0 0 18px rgba(124,58,237,.45)}
+#prophetMenuBtn:active{background:var(--acc)}
+#prophetGearBtn{flex:none;width:44px;height:44px;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid rgba(167,139,250,.5);background:rgba(13,6,32,.78);color:#d8b4fe;cursor:pointer;padding:0}
+#prophetGearBtn svg{width:22px;height:22px;display:block}
+#prophetGearBtn:active{background:rgba(124,58,237,.4)}
+.prophetSheetOverlay{position:fixed;inset:0;z-index:9995;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,2,10,.72);backdrop-filter:blur(6px)}
+.prophetSheetOverlay[hidden]{display:none!important}
+.prophetSheet{width:min(520px,100%);max-height:88vh;max-height:88dvh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:24px 24px 0 0;border:1px solid rgba(167,139,250,.45);border-bottom:none;background:linear-gradient(165deg,rgba(45,20,90,.97),rgba(13,6,32,.98));box-shadow:0 -12px 44px rgba(0,0,0,.6);padding:14px 16px calc(18px + env(safe-area-inset-bottom));color:var(--txt)}
+.prophetSheetGrab{width:44px;height:5px;border-radius:99px;background:rgba(167,139,250,.55);margin:0 auto 10px}
+.prophetSheetHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.prophetSheetHead h2{margin:0}
+.prophetSheetClose{flex:none;width:44px;height:44px;min-width:44px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:#d8b4fe;font-size:17px;font-weight:800;font-family:inherit;cursor:pointer}
+#gfBottomNav{display:flex;flex-direction:column;gap:8px}
+#gfBottomNav button{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:12px 16px;text-align:left;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--mut);border-radius:16px;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer}
+#gfBottomNav button.on{background:var(--acc);color:#fff;border-color:var(--acc);box-shadow:0 0 16px rgba(124,58,237,.7)}
+#gfBottomNav button.on::after{content:"✓";margin-left:auto;font-weight:900}
+#prophetMenuBtn:focus-visible,#prophetGearBtn:focus-visible,.prophetSheet button:focus-visible,.prophetSheet a:focus-visible{outline:3px solid #d8b4fe;outline-offset:2px}
+.prophetSettingsSec{margin:14px 0}
+.prophetSettingsSec>h3{margin:0 0 8px}
+#prophetSettingsSheet .density{margin:0}
+#prophetSettingsSheet .density button{min-height:48px}
+#prophetSettingsSheet button{min-height:44px}
+#prophetSettingsSheet #authSlot button{min-height:44px;padding:10px 16px;font-size:13px}
+#prophetSettingsSheet #alertsCard,#prophetSettingsSheet #installCard{margin:8px 0}
+body.prophet-sheet-open{overflow:hidden}
+@media (prefers-reduced-motion: no-preference){.prophetSheet{animation:prophetSheetUp .18s ease-out}@keyframes prophetSheetUp{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}}
 
 /* Grok text style + crystal ball 2026-12-25 (display-only) */
 h1,.headTitles h1{font-family:'Cormorant Garamond','Playfair Display',Georgia,'Times New Roman',serif;font-weight:600;letter-spacing:.14em;color:#f3e9d2;text-shadow:0 0 22px rgba(124,58,237,.55),0 1px 0 rgba(0,0,0,.6)}
@@ -252,12 +277,9 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
 <div class="headRow"><div class="headMark"><img src="ball.png" alt="The Prophet crystal ball"></div>
 <div class="headTitles"><h1>THE PROPHET</h1>
 <div class="sub" style="letter-spacing:2px">BTC 15-MINUTE ANALYZER</div></div>
-<div id="authSlot"></div></div>
+<button type="button" id="prophetGearBtn" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="prophetSettingsSheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button></div>
 <div class="tagline">Earning the name — one graded call at a time.</div>
 <div class="paperBanner">⚠ PAPER MODE — paper only · no orders · no real-money trading · no guaranteed calls</div>
-<div class="density" role="tablist" aria-label="Density">
- <button id="viewQuick" class="on">⚡ Quick Call</button><button id="viewMore">▦ More</button><button id="viewFull">☰ Full</button>
-</div>
 <div class="sub" id="freshness">Loading feeds…</div>
 </header>
 <div class="stickyRecord"><span>✦ Record</span><b id="stickyRecordVal">snapshot loading…</b></div>
@@ -290,8 +312,6 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
    <svg width="118" height="118" viewBox="0 0 118 118" aria-hidden="true"><circle class="track" cx="59" cy="59" r="54"/><circle class="arc" id="ringArcHero" cx="59" cy="59" r="54"/></svg>
    <div class="ball"><div class="arr" id="spBallArrow">?</div><div class="pct" id="spBallPct">—</div></div>
   </div><div id="ringLeft">— left in window</div></div></div>
-  <div id="fxRow" style="display:none"><button id="fxToggle" aria-pressed="false">🔕 Buzz + sound: OFF</button>
-   <span class="small mut"> on each new window call (Pro)</span></div>
   <div class="badbox" id="spReversalAlert" style="display:none"></div>
   <div class="tiles">
    <div class="tile"><div class="lab">UP</div><div class="val good" id="probUpLab">UP —</div></div>
@@ -544,16 +564,52 @@ header{position:relative;z-index:2;display:block;visibility:visible;opacity:1;ba
  <div class="card"><h2>Learning</h2><div class="small">
   <p><b>Flip risk</b> = minority probability. <b>EV after fees</b> uses the market taker fee 0.07·P·(1−P). <b>Max worth paying</b> = fair − fee − margin. PAPER TRADE only when all three pass: EV &gt; 0¢, confidence ≥55% with EV &gt; 0¢, and confidence ≥55% with ask ≤ max + 5¢; otherwise NO TRADE. No-discipline record is kept separate. <b>Grade A–D</b> = evidence quality, not confidence.</p>
   <p><b>RSI</b> &gt;75 overbought, &lt;25 oversold. <b>EMA stack</b> 9&gt;21&gt;50 bullish; tangled = chop. <b>VWAP</b> above = buyers in control.</p>
-  <p class="mut">Full course, terms, cheat sheet and quiz live in the 🎓 Learn tab below. Display-only, zero weight.</p></div></div>
+  <p class="mut">Full course, terms, cheat sheet and quiz live under 🎓 Learn in the Menu. Display-only, zero weight.</p></div></div>
 
 </div>
-<nav id="gfBottomNav" aria-label="Shortcuts">
- <button type="button" data-gfnav="call" class="on">⚡ Call</button>
- <button type="button" data-gfnav="record">✦ Record</button>
- <button type="button" data-gfnav="chart">📈 Chart</button>
- <button type="button" data-gfnav="learn">🎓 Learn</button>
- <button type="button" data-gfnav="more">▦ More</button>
-</nav>
+<button type="button" id="prophetMenuBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="prophetMenuSheet">☰ Menu</button>
+<div class="prophetSheetOverlay" id="prophetMenuOverlay" hidden>
+ <div class="prophetSheet" id="prophetMenuSheet" role="dialog" aria-modal="true" aria-label="Menu">
+  <div class="prophetSheetGrab" aria-hidden="true"></div>
+  <div class="prophetSheetHead"><h2>Menu</h2>
+   <button type="button" class="prophetSheetClose" id="prophetMenuClose" aria-label="Close menu">✕</button></div>
+  <nav id="gfBottomNav" aria-label="Primary">
+   <button type="button" data-gfnav="call" class="on" aria-current="page">⚡ Call</button>
+   <button type="button" data-gfnav="chart">📈 Chart</button>
+   <button type="button" data-gfnav="learn">🎓 Learn</button>
+   <button type="button" data-gfnav="record">✦ Record</button>
+   <button type="button" data-gfnav="more">▦ More</button>
+  </nav>
+ </div>
+</div>
+<div class="prophetSheetOverlay" id="prophetSettingsOverlay" hidden>
+ <div class="prophetSheet" id="prophetSettingsSheet" role="dialog" aria-modal="true" aria-label="Settings">
+  <div class="prophetSheetGrab" aria-hidden="true"></div>
+  <div class="prophetSheetHead"><h2>Settings</h2>
+   <button type="button" class="prophetSheetClose" id="prophetSettingsClose" aria-label="Close settings">✕</button></div>
+  <div class="prophetSettingsSec"><h3>View</h3>
+   <div class="density" role="tablist" aria-label="Density">
+    <button id="viewQuick" class="on">⚡ Quick Call</button><button id="viewMore">▦ More</button><button id="viewFull">☰ Full</button>
+   </div>
+  </div>
+  <div class="prophetSettingsSec"><h3>Appearance</h3>
+   <div id="prophetSettingsTheme"></div>
+   <div class="small mut">Black-purple crystal is the default Prophet look.</div>
+  </div>
+  <div class="prophetSettingsSec"><h3>Sound &amp; alerts</h3>
+   <div id="fxRow" style="display:none"><button id="fxToggle" aria-pressed="false">🔕 Buzz + sound: OFF</button>
+    <span class="small mut"> on each new window call (Pro)</span></div>
+   <div id="prophetSettingsAlerts"></div>
+  </div>
+  <div class="prophetSettingsSec"><h3>Account</h3>
+   <div id="authSlot"></div>
+   <div class="small mut">Optional — guest Free keeps the delayed call + full public record. Paper only, no trading account.</div>
+  </div>
+  <div class="prophetSettingsSec" id="prophetSettingsInstallSec"><h3>Install</h3>
+   <div id="prophetSettingsInstall"></div>
+  </div>
+ </div>
+</div>
 <footer class="sub" style="text-align:center;margin-top:18px">Earning the name — one graded call at a time.<br>Paper only · v1.4.1 frozen</footer>
 
 <script>
@@ -1804,6 +1860,8 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 <script src="flayr-features.js"></script>
 <!-- Learn tab: course/terms/cheat sheet/quiz (display only). -->
 <script src="learn.js"></script>
+<!-- Floating Menu + gear Settings sheets (display only). -->
+<script src="nav-sheets.js"></script>
 
 
 <!-- BOT-MODES-V2: Live/Delayed/Replay/Backtest modes (Paper mode removed) + quiet help link. Display only; brain/record untouched. Paper-only honesty labels elsewhere stay. -->
