@@ -1280,7 +1280,7 @@ async function pollRecord(){
   if(!d||!d.record||d.record.right==null)throw new Error('bad record');
   S.liveRecord=d;S.liveRecordAt=Date.now();
  }catch(e){/* keep last good / snapshot fallback, freshness label says so */}
- renderRecordStrip();
+ renderRecordStrip();renderSnapshot();
 }
 function renderRecordStrip(){
  const live=S.liveRecord, snap=S.snapshot;
@@ -1307,7 +1307,7 @@ function renderRecordStrip(){
 }
 async function pollSnapshot(){try{S.snapshot=await jget('snapshot.json');}catch(e){S.snapshot=null;}renderSnapshot();renderRecordStrip();}
 
-function calibration(){const r=(S.snapshot||{}).record||{};
+function calibration(){const r=((S.liveRecord||S.snapshot)||{}).record||{};
  return{shrink:PIN.pinned_effective_s,n_distinct_windows:r.calibration_n_distinct_windows||r.evidence_windows||0,
   brier:r.brier!=null?r.brier:null,ece:r.ece!=null?r.ece:null};}
 // Tier gate (owner 2026-12-25): free = delayed call + public record;
@@ -1538,31 +1538,36 @@ function renderTape(flow){
   ' · imbalance '+(agg.imbalance>=0?'+':'')+agg.imbalance.toFixed(3)+' · venues: '+(agg.exchanges||[]).join(', ');
 }
 function renderSnapshot(){
- const s=S.snapshot;if(!s){$('snapTime').textContent='Snapshot unavailable — record not shown rather than guessed.';
-  $('gateBrier').textContent='snapshot unavailable — bar not shown rather than guessed';
-  $('gateEv').textContent='snapshot unavailable';return;}
+ // Live record feed wins everywhere it carries data; the static
+ // snapshot.json is fallback ONLY (it froze at generation time and
+ // used to overwrite live record/book values every 60s poll).
+ const live=S.liveRecord, s=live||S.snapshot;
+ if(!s){$('snapTime').textContent='Record unavailable — not shown rather than guessed.';
+  $('gateBrier').textContent='record unavailable — bar not shown rather than guessed';
+  $('gateEv').textContent='record unavailable';return;}
  const ageMin=Math.max(0,(Date.now()-new Date(s.generated_at))/60000);
- $('snapTime').textContent='Snapshot '+new Date(s.generated_at).toLocaleString()+' ('+ageMin.toFixed(0)+' min old'+(ageMin>30?', STALE':'')+') · backend ledger is source of truth';
+ $('snapTime').textContent=(live?'Live record feed ':'Snapshot ')+new Date(s.generated_at).toLocaleString()+' ('+ageMin.toFixed(0)+' min old'+(ageMin>30?', STALE':'')+') · backend ledger is source of truth';
  const r=s.record||{};
  $('recRecord').textContent=r.right+'R/'+r.wrong+'W ('+r.win_pct+'%)';
  $('recEvidence').textContent=r.evidence_windows+' graded windows';
  $('recBrier').textContent=(r.brier??'—')+' / '+(r.ece??'—');
  $('recPrev').textContent=r.previous_window||'—';
  const rcn=$('recentCallsNote');
- if(rcn)rcn.textContent='WIN/LOSS here is your manual grading on this device, not official settlement. Backend ledger is source of truth. Snapshot previous settled window (as of '+new Date(s.generated_at).toLocaleString()+(ageMin>30?', STALE — not live':'')+'): '+(r.previous_window||'—')+'.';
+ if(rcn)rcn.textContent='WIN/LOSS here is your manual grading on this device, not official settlement. Backend ledger is source of truth. '+(live?'Live feed':'Snapshot')+' previous settled window (as of '+new Date(s.generated_at).toLocaleString()+(ageMin>30?', STALE — not live':'')+'): '+(r.previous_window||'—')+'.';
  const b=s.five_dollar_book||{};
  $('book5').textContent=b.wins+'W–'+b.losses+'L · '+(b.pnl_usd>=0?'+':'')+'$'+Number(b.pnl_usd).toFixed(2)+' · ROI '+b.roi_on_spent_pct+'% · '+b.pending_trades+' pending';
- const tb=$('topBook5');if(tb)tb.textContent=$('book5').textContent+' · snapshot '+ageMin.toFixed(0)+'m old';
+ const tb=$('topBook5');if(tb)tb.textContent=$('book5').textContent+(live?'':' · snapshot '+ageMin.toFixed(0)+'m old');
  const tr=$('topRecord');if(tr)tr.textContent=r.right+'R/'+r.wrong+'W ('+r.win_pct+'%) · evidence '+r.evidence_windows;
  const d=s.disciplined_book||{};
  $('bookDisc').textContent=d.trades?d.wins+'W–'+d.losses+'L · '+(d.pnl_usd>=0?'+':'')+'$'+Number(d.pnl_usd).toFixed(2):'—';
- const sh=(s.shadow_looser_prospective||{}).variants||{};
+ const shSrc=(live&&live.shadow_looser_prospective&&live.shadow_looser_prospective.variants)?live:(S.snapshot||s);
+ const sh=(shSrc.shadow_looser_prospective||{}).variants||{};
  $('shadow').innerHTML=Object.entries(sh).map(([k,v])=>(k==='all_no_discipline'?'all_no_discipline (no-discipline record, separate)':k)+': '+v.trades+' trades '+v.wins+'W–'+v.losses+'L '+(v.pnl>=0?'+':'')+'$'+Number(v.pnl).toFixed(2)).join('<br>')||'—';
  const nd=sh.all_no_discipline;const ndr=$('noDiscRecord');
  if(ndr)ndr.textContent=nd?nd.trades+' trades · '+nd.wins+'W–'+nd.losses+'L · '+(nd.pnl>=0?'+':'')+'$'+Number(nd.pnl).toFixed(2)+' paper':'—';
- const ev=((s.shadow_looser_prospective||{}).variants||{}).ev_positive;
- $('gateBrier').textContent=r.brier!=null?Number(r.brier).toFixed(4)+' (evidence '+(r.evidence_windows??'—')+' windows)':'not in snapshot';
- $('gateEv').textContent=ev?ev.trades+' prospective trades · '+ev.wins+'W–'+ev.losses+'L · '+(ev.pnl>=0?'+':'')+'$'+Number(ev.pnl).toFixed(2)+' paper · research only':'not in snapshot';
+ const ev=sh.ev_positive;
+ $('gateBrier').textContent=r.brier!=null?Number(r.brier).toFixed(4)+' (evidence '+(r.evidence_windows??'—')+' windows)':'not in record feed';
+ $('gateEv').textContent=ev?ev.trades+' prospective trades · '+ev.wins+'W–'+ev.losses+'L · '+(ev.pnl>=0?'+':'')+'$'+Number(ev.pnl).toFixed(2)+' paper · research only':'not in record feed';
  $('gateCal').textContent=(s.model||{}).calibration_candidate||'REJECTED at 150 windows · closed';
  $('gateLine').textContent='Display verdict: PAPER only when ev_positive AND conf55_ev_positive AND ask_max_plus5_conf55 all pass. Frozen v1.4.1 probabilities unchanged; no-discipline record kept separate above.';
 }
@@ -1751,8 +1756,8 @@ const __vis=f=>()=>{if(!document.hidden)f();};const __busy={};const __guard=(k,f
 setInterval(__vis(__guard('spot',pollSpot)),1000);setInterval(__vis(__guard('mkt',pollMarket)),2500);setInterval(__vis(__guard('tape',pollTape)),5000);
 setInterval(__vis(__guard('candles',pollCandles)),15000);setInterval(__vis(__guard('extras',pollExtras)),15000);setInterval(__vis(__guard('snap',pollSnapshot)),60000);setInterval(__vis(__guard('record',pollRecord)),5000);
 setInterval(__vis(render),250);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();pollSpot();pollMarket();pollTape();pollRecord();}});
-addEventListener('online',()=>{render();pollSpot();pollMarket();pollTape();pollCandles();pollExtras();pollRecord();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();pollSpot();pollMarket();pollTape();pollRecord();pollSnapshot();}});
+addEventListener('online',()=>{render();pollSpot();pollMarket();pollTape();pollCandles();pollExtras();pollRecord();pollSnapshot();});
 /* Live spot streams: Coinbase+Kraken websocket ticks update S.spot;
    250ms render paints them; REST poll above is fallback. Display/input
    freshness only — frozen v1.4.1 math untouched. */

@@ -152,12 +152,20 @@
     }).join('') + '<span class="mut">Rows are not independent evidence.</span>';
   }
 
-  /* 1/6/7 · Public snapshot: record feed, journal, calibration */
-  var snap = null;
+  /* 1/6/7 · Public record: LIVE feed first, snapshot fallback only.
+     Journal + calibration read whichever source answered, labeled. */
+  var snap = null, snapLive = false;
+  var RECORD_URL = window.PROPHET_RECORD_URL ||
+    'https://prophet-record.marquezmcd1.workers.dev/record';
   function loadSnap() {
-    fetch('snapshot.json?t=' + Date.now(), {cache: 'no-store'})
-      .then(function (r) { return r.json(); })
-      .then(function (d) { snap = d; renderPublic(); })
+    fetch(RECORD_URL + '?t=' + Date.now(), {cache: 'no-store'})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (d && d.record) { snap = d; snapLive = true; renderPublic(); return null; }
+        return fetch('snapshot.json?t=' + Date.now(), {cache: 'no-store'})
+          .then(function (r) { return r.json(); })
+          .then(function (d2) { snap = d2; snapLive = false; renderPublic(); });
+      })
       .catch(function () { renderPublic(); });
   }
   function renderPublic() {
@@ -165,12 +173,12 @@
     var rf = $('suRecordFeed');
     if (rf) rf.textContent = 'Record feed: ' + (fresh || 'checking…') +
       (/^live/.test(fresh) ? ' · live worker feed active.'
-        : ' · snapshot fallback — live record feed unavailable right now (not faked).') +
+        : ' · snapshot fallback — live feed unreachable right now (not faked).') +
       ' Polls every 15s; ledger governs.';
     var jf = $('suJournalFeed');
     if (jf) {
       var prev = snap && snap.record && snap.record.previous_window;
-      jf.textContent = 'Journal (public snapshot): previous settled window ' +
+      jf.textContent = 'Journal (' + (snapLive ? 'live feed' : 'public snapshot fallback') + '): previous settled window ' +
         (prev || 'unavailable — not guessed') +
         ' · device journal above is this phone only · backend ledger is source of truth.';
     }
@@ -194,7 +202,7 @@
         '% vs win rate ' + r.win_pct + '% · Brier ' + (r.brier != null ? r.brier : '—') +
         ' · ECE ' + (r.ece != null ? r.ece : '—') + ' · evidence ' +
         (r.evidence_windows || '—') + ' windows. Per-bucket curve needs backend bucket data — not invented from one point.';
-    } else if (note) note.textContent = 'Calibration: snapshot unavailable — not guessed.';
+    } else if (note) note.textContent = 'Calibration: record unavailable — not guessed.';
   }
 
   /* 9 · Number flash on change, reduced-motion safe */
@@ -227,11 +235,8 @@
     drawCheckpoints(); renderReversal(); renderTelemetry(); renderContrib();
   }
   document.addEventListener('prophet:tier', tick);
-  setInterval(function () { if (!document.hidden) tick(); }, 1000);
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) tick();
-  });
-  setInterval(function(){if(!document.hidden)loadSnap();},60000);
+  setInterval(tick, 2000);
+  setInterval(function(){if(!document.hidden)loadSnap();},15000);
   loadSnap(); tick();
   window.ProphetSpaceUpgrades = {tick: tick, _test: {renderRelease: renderRelease}};
 })();

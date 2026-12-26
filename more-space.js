@@ -79,7 +79,6 @@
     }
     set('mlCloses', text('windowLabel') ?
       text('windowLabel') + ' · closes in ' + (text('leftLabel') || '—') : 'closes —');
-    var pill=$('mlLivePill'); if(pill){var pa=text('gfPrintAge')||''; pill.textContent=/DELAYED/.test(pa)?'● DELAYED':/LIVE/.test(pa)?'● LIVE':'● WAITING';}
     set('mlLiveMeta', 'model snapshot · ' + (text('gfPrintAge') || 'WAITING · updated —') +
       ' · ticker + odds live while visible');
     // Price discipline mirror (ask/max parsed from frozen render spCost)
@@ -90,10 +89,12 @@
     set('mlPriceSide', side ? 'YES · ' + side : '—');
     set('mlPriceLine', ask == null ? 'Ask vs max loading…' :
       max == null ? 'ask ' + ask.toFixed(1) + '¢ · no max entry — gates fail, no trade at any price shown' :
-      ask > max ? 'ask ' + ask.toFixed(1) + '¢ is ' + (ask - max).toFixed(1) +
-        '¢ ABOVE max entry ' + max.toFixed(1) + '¢ — do not pay' :
+      ask > max + 5 ? 'ask ' + ask.toFixed(1) + '¢ is above max+5 ' +
+        (max + 5).toFixed(1) + '¢ — outside the all-three paper gate, NO TRADE' :
+      ask > max ? 'ask ' + ask.toFixed(1) + '¢ is above max ' + max.toFixed(1) +
+        '¢ but within max+5 — PAPER only if conf ≥55% and EV > 0¢ also pass' :
         'ask ' + ask.toFixed(1) + '¢ is at/under max entry ' + max.toFixed(1) +
-        '¢ — price discipline passes (paper only)');
+        '¢ — inside paper gate (paper only if all three pass)');
     set('mlPriceLab', text('spBarLab') || 'MAX — · ASK —');
     if (max != null) {
       var gz = $('mlGreenZone'), hz = $('mlHatch'), mk = $('mlMaxMark');
@@ -184,37 +185,48 @@
     renderWarnings(); renderDecision(); renderTickerTape(); renderRisk();
   }
 
-  /* Public record extra tiles from snapshot.json (historical, not live). */
+  /* Public record extra tiles: LIVE record feed first (auto-updating),
+     static snapshot.json only as fallback if the feed is unreachable. */
+  var RECORD_URL = window.PROPHET_RECORD_URL ||
+    'https://prophet-record.marquezmcd1.workers.dev/record';
   function loadPublicRecord() {
-    fetch('snapshot.json', { cache: 'no-store' }).then(function (r) {
-      return r.ok ? r.json() : null;
-    }).then(function (s) {
-      if (!s) throw new Error('no snapshot');
-      var d = s.disciplined_book || {};
-      set('mlDiscBook', d.trades != null ?
-        d.wins + 'W–' + d.losses + 'L · ' + (d.pnl_usd >= 0 ? '+$' : '−$') +
-        Math.abs(d.pnl_usd).toFixed(2) : '—');
-      var v = ((s.shadow_looser_prospective || {}).variants || {}).ev_positive || {};
-      set('mlShadowBook', v.trades != null ?
-        v.wins + 'W–' + v.losses + 'L · ' + (v.pnl >= 0 ? '+$' : '−$') +
-        Math.abs(v.pnl).toFixed(2) + ' paper' : '—');
-      if (s.model && s.model.version) {
-        set('mlModelVer', 'v' + s.model.version + (s.model.frozen ? ' frozen' : ''));
-      }
-      set('mlRecordSrc', 'snapshot · ledger governs');
-    }).catch(function () {
-      set('mlDiscBook', 'unavailable — not guessed');
-      set('mlShadowBook', 'unavailable — not guessed');
-      set('mlRecordSrc', 'snapshot unavailable');
-    });
+    fetch(RECORD_URL + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (d && d.record) { renderTiles(d, 'live feed'); return null; }
+        return fetch('snapshot.json?t=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (s) {
+            if (!s) throw new Error('no record');
+            renderTiles(s, 'snapshot fallback');
+          });
+      }).catch(function () {
+        set('mlDiscBook', 'unavailable — not guessed');
+        set('mlShadowBook', 'unavailable — not guessed');
+        set('mlRecordSrc', 'record unavailable');
+      });
+  }
+  function renderTiles(s, src) {
+    var d = s.disciplined_book || {};
+    set('mlDiscBook', d.trades != null ?
+      d.wins + 'W–' + d.losses + 'L · ' + (d.pnl_usd >= 0 ? '+$' : '−$') +
+      Math.abs(d.pnl_usd).toFixed(2) : '—');
+    var v = ((s.shadow_looser_prospective || {}).variants || {}).ev_positive || {};
+    set('mlShadowBook', v.trades != null ?
+      v.wins + 'W–' + v.losses + 'L · ' + (v.pnl >= 0 ? '+$' : '−$') +
+      Math.abs(v.pnl).toFixed(2) + ' paper' : '—');
+    if (s.model && s.model.version) {
+      set('mlModelVer', 'v' + s.model.version + (s.model.frozen ? ' frozen' : ''));
+    } else if (s.model_version) {
+      set('mlModelVer', 'v' + s.model_version + ' frozen');
+    }
+    var when = s.generated_at ? new Date(s.generated_at).toLocaleTimeString([], {hour12:false}) : '—';
+    set('mlRecordSrc', src + ' · updated ' + when + ' · ledger governs');
   }
 
   document.addEventListener('prophet:tier', tick);
   document.addEventListener('prophet:call', tick);
-  setInterval(function () { if (!document.hidden) tick(); }, 1000);
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) tick();
-  });
+  setInterval(tick, 1000);
   tick(); loadPublicRecord();
-  setInterval(function(){if(!document.hidden)loadPublicRecord();},60000);
+  setInterval(function(){if(!document.hidden)loadPublicRecord();},15000);
 })();
