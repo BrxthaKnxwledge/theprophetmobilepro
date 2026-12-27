@@ -3,7 +3,11 @@
    live data is NEVER served stale from cache — feeds/record are network-only
    and the UI labels freshness honestly. */
 'use strict';
-var CACHE = 'prophet-shell-v33';
+var CACHE = 'prophet-shell-v34';
+/* Audit v59: CacheStorage is origin-wide and this origin is shared
+   with sibling apps. Activation cleanup deletes ONLY this app's own
+   obsolete caches (prefix allowlist), never sibling caches. */
+const OWN_CACHE_PREFIXES = ['prophet-shell-'];
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png',
   'icon-512.png', 'ball.png', 'favicon.png', 'apple-touch-icon.png', 'snapshot.json', 'native-bridge.js', 'auth-config.js',
   'auth.js', 'tiers-config.js', 'tiers.js', 'push-config.js', 'sentry-config.js', 'observability.js',
@@ -20,7 +24,7 @@ self.addEventListener('install', function (e) {
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE; })
+    return Promise.all(keys.filter(function (k) { return k !== CACHE && OWN_CACHE_PREFIXES.some(function (p) { return k.indexOf(p) === 0; }); })
       .map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
